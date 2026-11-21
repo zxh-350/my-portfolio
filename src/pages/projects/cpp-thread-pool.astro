@@ -1,0 +1,224 @@
+---
+import Layout from '../../components/Layout.astro';
+import { withBase } from '../../lib/paths';
+
+const decisions = [
+  {
+    label: '有界 + 背压',
+    body: '队列给了 capacity 上限。生产快于消费时让生产者阻塞，而不是让内存无限增长 —— 无界队列是典型的线上事故来源。',
+  },
+  {
+    label: '两个条件变量',
+    body: 'not_empty_ 管「空了消费者睡」，not_full_ 管「满了生产者睡」。合成一个的话，notify_one 可能叫醒一个根本等错了的线程。',
+  },
+  {
+    label: '谓词防虚假唤醒',
+    body: 'wait(lock, pred) 醒来会先复查条件。写成 if 加裸 wait，虚假唤醒后就去 front() 空队列，是未定义行为。',
+  },
+  {
+    label: '关闭语义',
+    body: 'Pop 返回 nullopt 的条件是「已关闭 且 已取空」，所以工作线程不会在队列还有任务时提前退出，关闭时任务不会被丢。',
+  },
+];
+
+const pitfalls = [
+  {
+    title: '忘记 Close()：程序不退出，CPU 还接近 0%',
+    body: '生产者全干完了但没关队列，消费者永远阻塞在 wait 上，join() 永远等不到。这不算严格死锁（没有锁被持有并循环等待），是永久阻塞 —— 但结果一样：程序活着、不报错、日志停在最后一行。',
+  },
+  {
+    title: '用 if 代替谓词：偶发崩溃',
+    body: '虚假唤醒时没有复查条件，直接去取一个空队列。这种 bug 复现极难，因为取决于调度时序。',
+  },
+  {
+    title: 'Submit 在已关闭时返回 future：调用方 get() 永久挂起',
+    body: '任务永远不会被执行，future 永远不就绪。改成抛异常，把错误暴露在提交那一刻。',
+  },
+];
+
+const bench = [
+  { threads: '串行', secs: '3.675', speedup: '1.00x' },
+  { threads: '1', secs: '3.897', speedup: '0.94x' },
+  { threads: '2', secs: '1.957', speedup: '1.87x' },
+  { threads: '4', secs: '0.975', speedup: '3.75x' },
+  { threads: '8', secs: '0.486', speedup: '7.49x' },
+  { threads: '12', secs: '0.335', speedup: '10.92x' },
+  { threads: '16', secs: '0.239', speedup: '15.29x' },
+];
+
+const limits = [
+  'Submit 用 std::bind 绑定参数，参数必须可拷贝，传不了 std::move 的 unique_ptr',
+  '不能在任务内部调用 Shutdown()：工作线程会 join 自己，死锁',
+  '没有任务优先级、超时、取消',
+  '队列用 std::deque，海量小任务下可以考虑无锁队列',
+];
+---
+
+<Layout
+  title="C++17 线程池与阻塞队列"
+  description="手写有界阻塞队列与线程池，用测试和 ThreadSanitizer 验证正确性，并给出可复现的加速比数据。"
+>
+  <nav class="text-xs text-slate-500">
+    <a class="hover:text-slate-300" href={withBase('/projects')}>← AI 实验室</a>
+  </nav>
+
+  <header class="mt-4">
+    <h1 class="text-xl font-semibold text-slate-100 sm:text-2xl">C++17 线程池与阻塞队列</h1>
+    <p class="mt-2 text-sm leading-relaxed text-slate-400">
+      在 Linux 下用 C++17 手写的一组并发基础设施组件：底层是<b class="text-slate-300">有界阻塞队列</b>，
+      上层是直接复用它搭出来的<b class="text-slate-300">线程池</b>。
+      配 10 组单元测试、ThreadSanitizer 数据竞争检测，以及一个带结果校验的 Benchmark。
+    </p>
+  </header>
+
+  <section class="mt-6">
+    <h2 class="text-base font-semibold text-slate-100">为什么做这个</h2>
+    <p class="mt-2 text-sm leading-relaxed text-slate-400">
+      并发代码的错误有个特点：<b class="text-slate-300">它不报错</b>。
+      少加一把锁，结果是「偶尔少算几次」；忘了关闭队列，结果是「程序跑完不退出、CPU 却接近 0%」。
+      这类问题靠读语法教程学不会，必须自己写一遍、故意改坏一次、再从现象倒推原因。
+    </p>
+  </section>
+
+  <section class="mt-8">
+    <h2 class="text-base font-semibold text-slate-100">两层结构</h2>
+    <p class="mt-2 text-sm leading-relaxed text-slate-400">
+      线程池本身只做一件事：<b class="text-slate-300">不停从队列取任务并执行</b>。
+      换句话说，它是
+      <code class="rounded bg-ink-800 px-1.5 py-0.5 font-mono text-xs text-slate-300">BlockingQueue&lt;std::function&lt;void()&gt;&gt;</code>
+      加上 N 个循环取任务的线程。队列、锁、条件变量一行都没重写 —— 这是模块化最实在的好处。
+    </p>
+    <div class="mt-4 rounded-lg border border-ink-800 bg-ink-900/40 p-4">
+      <p class="font-mono text-xs leading-relaxed text-slate-300">
+        任务 Submit(f, args...) → packaged_task + future → 入队<br />
+        N 个工作线程 ← Pop() 阻塞取任务 ← 队列满时生产者阻塞
+      </p>
+    </div>
+  </section>
+
+  <section class="mt-8">
+    <h2 class="text-base font-semibold text-slate-100">四个关键设计决策</h2>
+    <div class="mt-3 grid gap-3 sm:grid-cols-2">
+      {
+        decisions.map((d) => (
+          <div class="rounded-lg border border-ink-800 bg-ink-900/40 p-3">
+            <p class="text-xs text-slate-500">{d.label}</p>
+            <p class="mt-1 text-sm leading-relaxed text-slate-300">{d.body}</p>
+          </div>
+        ))
+      }
+    </div>
+  </section>
+
+  <section class="mt-8">
+    <h2 class="text-base font-semibold text-slate-100">踩过的三个坑</h2>
+    <ol class="mt-3 space-y-3 text-sm leading-relaxed text-slate-400">
+      {
+        pitfalls.map((p, i) => (
+          <li>
+            <span class="text-slate-300">{i + 1}. {p.title}</span>
+            <p class="mt-1">{p.body}</p>
+          </li>
+        ))
+      }
+    </ol>
+  </section>
+
+  <section class="mt-8">
+    <h2 class="text-base font-semibold text-slate-100">怎么证明它是对的</h2>
+    <ul class="mt-3 space-y-2 text-sm leading-relaxed text-slate-400">
+      <li>
+        <span class="text-slate-300">10 组断言测试</span>：覆盖基本语义、关闭唤醒、退出不丢任务、
+        关闭后提交抛异常、任务内异常经 future 传回、以及「并发确实发生了」的峰值计数验证。
+      </li>
+      <li>
+        <span class="text-slate-300">ThreadSanitizer</span>：用
+        <code class="font-mono text-xs text-slate-300">-fsanitize=thread</code>
+        编译后跑全部测试和缩小规模 benchmark，零数据竞争告警。
+      </li>
+      <li>
+        <span class="text-slate-300">Benchmark 自带校验</span>：所有线程数下的结果求和必须与串行一致，
+        证明没有漏跑、也没有重复跑。
+      </li>
+    </ul>
+  </section>
+
+  <section class="mt-8">
+    <h2 class="text-base font-semibold text-slate-100">实测数据</h2>
+    <p class="mt-2 text-sm leading-relaxed text-slate-400">
+      10000 个 CPU 密集任务，每任务 200000 次迭代；AMD Ryzen 7 H 255（8 核 16 线程）、
+      WSL2 / Ubuntu 24.04、g++ 13.3、<code class="font-mono text-xs text-slate-300">-O2</code>。
+    </p>
+    <div class="mt-3 overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="border-b border-ink-800 text-left text-xs text-slate-500">
+            <th class="py-2 pr-4 font-normal">线程数</th>
+            <th class="py-2 pr-4 font-normal">耗时</th>
+            <th class="py-2 font-normal">加速比</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            bench.map((r) => (
+              <tr class="border-b border-ink-800/60">
+                <td class="py-2 pr-4 text-slate-400">{r.threads}</td>
+                <td class="py-2 pr-4 font-mono text-slate-400">{r.secs} s</td>
+                <td class={`py-2 font-mono ${r.threads === '16' ? 'text-accent-soft' : 'text-slate-400'}`}>
+                  {r.speedup}
+                </td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="mt-8">
+    <h2 class="text-base font-semibold text-slate-100">一个值得解释的数字：15x 为什么能超过 8 个物理核</h2>
+    <p class="mt-2 text-sm leading-relaxed text-slate-400">
+      一开始我以为是测错了，拿同一份计算做了交叉验证：裸 <code class="font-mono text-xs text-slate-300">std::thread</code>
+      对照得到 14.7x，线程池 16.0x，两者一致，说明数字是真的。
+      原因在于<b class="text-slate-300">这个负载是低 IPC 的串行依赖链</b>：
+      每次迭代都依赖上一次结果，一个超线程只占用了 CPU 一小部分执行单元，所以 SMT 几乎能给出双倍吞吐。
+      换成高 IPC 或内存密集型负载，加速比会明显低于超线程数 —— 这也是 Benchmark 必须写清硬件和负载类型的原因。
+    </p>
+    <p class="mt-3 text-sm leading-relaxed text-slate-400">
+      另外三个让加速比不线性的原因：任务提交与 future 通信有开销（所以单线程反而比串行慢 6%）、
+      任务划分导致尾部负载不均、线程数超过可执行单元后只剩上下文切换开销。
+    </p>
+  </section>
+
+  <section class="mt-8">
+    <h2 class="text-base font-semibold text-slate-100">已知局限</h2>
+    <ul class="mt-3 space-y-2 text-sm leading-relaxed text-slate-400">
+      {limits.map((l) => <li>· {l}</li>)}
+    </ul>
+  </section>
+
+  <section class="mt-8">
+    <h2 class="text-base font-semibold text-slate-100">复现</h2>
+    <div class="mt-3 rounded-lg border border-ink-800 bg-ink-900/40 p-4">
+      <p class="font-mono text-xs leading-relaxed text-slate-300">
+        cmake -B build &amp;&amp; cmake --build build -j$(nproc)<br />
+        ctest --test-dir build --output-on-failure<br />
+        ./build/bench_thread_pool
+      </p>
+    </div>
+    <p class="mt-3 text-sm leading-relaxed text-slate-400">
+      仓库里还有一份交互式原理讲解页
+      <code class="font-mono text-xs text-slate-300">docs/cxx-concurrency-visual.html</code>：
+      单文件、离线可用，把生产者消费者、数据竞争、虚假唤醒做成了可点击的演示。
+    </p>
+  </section>
+
+  <section class="mt-8">
+    <h2 class="text-base font-semibold text-slate-100">AI 在这里的角色</h2>
+    <p class="mt-2 text-sm leading-relaxed text-slate-400">
+      实现过程中用 AI 工具辅助过：让它帮忙检查边界情况、补测试分支、核 Benchmark 的统计口径。
+      但每个机制的原因必须自己能答上来 —— 为什么两个条件变量而不是一个、为什么 wait 要配谓词、
+      为什么关闭用 notify_all。能讲清楚的部分才算学到。
+    </p>
+  </section>
+</Layout>
