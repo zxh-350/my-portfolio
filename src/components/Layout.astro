@@ -1,4 +1,4 @@
----
+﻿---
 import '../styles/global.css';
 // KaTeX 样式与字体从 node_modules 打包，不依赖任何 CDN（离线也能正确显示公式）
 import 'katex/dist/katex.min.css';
@@ -11,7 +11,7 @@ interface Props {
 }
 
 const { title, description = site.description } = Astro.props;
-const pageTitle = title ? `${title} · ${site.name}` : `${site.name} · 算法笔记与 AI 小作品`;
+const pageTitle = title ? `${title} · ${site.name}` : `${site.name} · 作品与笔记`;
 const path = Astro.url.pathname;
 // 用 Astro.site（来自 astro.config 的 site / SITE_URL 环境变量），
 // 不要用 config.ts 里写死的演示域名，否则线上 canonical 会指错。
@@ -83,7 +83,7 @@ const isCurrent = (href: string) =>
       <div
         class="mx-auto flex max-w-3xl flex-col gap-1 px-5 py-6 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between"
       >
-        <span>© {new Date().getFullYear()} {site.author} · 个人学习记录，非商业项目</span>
+        <span>© {new Date().getFullYear()} {site.author} · 自用记录，非商业项目</span>
         <span class="flex gap-3">
           <a class="hover:text-slate-300" href={`mailto:${site.email}`}>邮箱</a>
           <a class="hover:text-slate-300" href={site.github} rel="noreferrer">GitHub</a>

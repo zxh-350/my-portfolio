@@ -1,4 +1,4 @@
----
+﻿---
 import { getCollection } from 'astro:content';
 import Layout from '../../components/Layout.astro';
 import NoteCard from '../../components/NoteCard.astro';
@@ -8,12 +8,12 @@ const notes = (await getCollection('notes', ({ data }) => !data.draft)).sort(
 );
 ---
 
-<Layout title="算法笔记" description="按错误复盘写的算法学习记录：错在哪、为什么错、能迁移到什么模式。">
+<Layout title="算法笔记" description="算法题的错误复盘：题目、错因、正确逻辑与可迁移的结论。">
   <header>
     <h1 class="text-xl font-semibold text-slate-100">算法笔记</h1>
-    <p class="mt-2 text-sm leading-relaxed text-slate-400">
-      每篇都按同一套结构写：题目 → 我的错误 → 为什么错 → 正确逻辑 → 可迁移模式 → AI 如何帮我。
-      重点不是「这题怎么做」，而是「我下次怎么不再错」。
+    <p class="mt-2 max-w-xl text-sm leading-relaxed text-slate-400">
+      每篇同一套结构：题目、我的错误、为什么错、正确逻辑、可迁移模式、AI 如何帮我。
+      题目和解法在题解里都能找到，这里保留的是错因和能迁移的部分。
     </p>
   </header>
 

@@ -1,4 +1,4 @@
-import { defineCollection, z } from 'astro:content';
+﻿import { defineCollection, z } from 'astro:content';
 import { glob } from 'astro/loaders';
 
 /**
@@ -21,7 +21,7 @@ const notes = defineCollection({
   }),
 });
 
-/** AI 实验室：项目列表用。阶段 3/4 填充。 */
+/** 作品：项目条目，供「作品」列表页读取。 */
 const projects = defineCollection({
   loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/projects' }),
   schema: z.object({

@@ -1,4 +1,4 @@
----
+﻿---
 import Layout from '../../components/Layout.astro';
 import { withBase } from '../../lib/paths';
 
@@ -59,7 +59,7 @@ const limits = [
   description="手写有界阻塞队列与线程池，用测试和 ThreadSanitizer 验证正确性，并给出可复现的加速比数据。"
 >
   <nav class="text-xs text-slate-500">
-    <a class="hover:text-slate-300" href={withBase('/projects')}>← AI 实验室</a>
+    <a class="hover:text-slate-300" href={withBase('/projects')}>← 作品</a>
   </nav>
 
   <header class="mt-4">
@@ -178,8 +178,8 @@ const limits = [
   <section class="mt-8">
     <h2 class="text-base font-semibold text-slate-100">一个值得解释的数字：15x 为什么能超过 8 个物理核</h2>
     <p class="mt-2 text-sm leading-relaxed text-slate-400">
-      一开始我以为是测错了，拿同一份计算做了交叉验证：裸 <code class="font-mono text-xs text-slate-300">std::thread</code>
-      对照得到 14.7x，线程池 16.0x，两者一致，说明数字是真的。
+      这个数字先被当作测量误差处理，用同一份计算做交叉验证：裸 <code class="font-mono text-xs text-slate-300">std::thread</code>
+      对照得到 14.7x，线程池 16.0x，两者一致。差异来自负载类型，不是计时。
       原因在于<b class="text-slate-300">这个负载是低 IPC 的串行依赖链</b>：
       每次迭代都依赖上一次结果，一个超线程只占用了 CPU 一小部分执行单元，所以 SMT 几乎能给出双倍吞吐。
       换成高 IPC 或内存密集型负载，加速比会明显低于超线程数 —— 这也是 Benchmark 必须写清硬件和负载类型的原因。

@@ -1,4 +1,4 @@
----
+﻿---
 import Layout from '../../components/Layout.astro';
 import AlgoLensDemo from '../../components/AlgoLensDemo.tsx';
 import { withBase } from '../../lib/paths';
@@ -17,7 +17,7 @@ const rules = [
   description="AlgoLens：对拍反例可视化解释器与教学演示器，用步进的方式把「平静神经元仍传播」这类错误暴露出来。"
 >
   <nav class="text-xs text-slate-500">
-    <a class="hover:text-slate-300" href={withBase('/projects')}>← AI 实验室</a>
+    <a class="hover:text-slate-300" href={withBase('/projects')}>← 作品</a>
   </nav>
 
   <header class="mt-4">
@@ -89,10 +89,10 @@ const rules = [
       <li>• 只支持拓扑 / 传播类题目，图和事件都得由人准备好。</li>
       <li>• 规则抽取目前靠人工确认：题面怎么变成规则、trace 怎么生成，还没有自动化。</li>
       <li>• 不会自动 AC，也不判题。它的产出是「看懂错误」，不是「通过评测」。</li>
-      <li>• 反例依赖预置数据，覆盖面取决于我手工造了多少组。</li>
+      <li>• 反例依赖预置数据，覆盖面取决于已经整理了多少组 trace。</li>
     </ul>
     <p class="mt-3 text-xs text-amber-200/70">
-      写清楚局限比吹功能重要：这东西现在就是个「把错误放慢」的教学工具。
+      当前形态是把错误放慢的教学工具，不是通用调试器。
     </p>
   </section>
 </Layout>

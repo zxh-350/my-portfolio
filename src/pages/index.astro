@@ -1,37 +1,173 @@
----
+﻿---
+import { getCollection } from 'astro:content';
 import Layout from '../components/Layout.astro';
-import { entries, site } from '../config';
+import { site } from '../config';
+import { capabilities, facts, profile, works } from '../data/profile';
 import { withBase } from '../lib/paths';
+
+const notes = (await getCollection('notes', ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.date.getTime() - a.data.date.getTime(),
+);
+const latest = notes.slice(0, 4);
+
+// 最近一次更新时间：取笔记与作品里最新的日期
+const dates = [...notes.map((n) => n.data.date.toISOString()), ...works.map((w) => w.date)];
+const updated = dates.sort().at(-1)?.slice(0, 10) ?? '';
+
+const fmt = (d: Date) => d.toISOString().slice(0, 10);
 ---
 
-<Layout>
-  <section class="max-w-2xl">
-    <p class="text-xs font-medium tracking-[0.2em] text-accent uppercase">
-      Portfolio &amp; Learning Log
-    </p>
-    <h1 class="mt-3 text-2xl leading-snug font-semibold text-slate-100 sm:text-3xl">
-      {site.tagline}
+<Layout description="计算机科学与技术专业大二：算法题的错误复盘，以及几个自己写的工具。">
+  <!-- 首屏：身份与两类内容，结论交给后面的数据 -->
+  <section class="border-b border-ink-800/70 pb-8">
+    <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+      <p class="font-mono text-xs tracking-[0.18em] text-slate-500 uppercase">{profile.eyebrow}</p>
+      {updated && <p class="font-mono text-[11px] text-slate-600">最近更新 {updated}</p>}
+    </div>
+
+    <h1 class="mt-3 text-3xl font-semibold tracking-tight text-slate-100 sm:text-4xl">
+      {profile.name}
     </h1>
-    <p class="mt-4 text-sm leading-relaxed text-slate-400">
-      这里放两样东西：算法题的错误复盘（错在哪、为什么错、能迁移到什么模式），
-      以及自己写的小工具。都是学习记录，不是产品。
-    </p>
+
+    <div class="mt-4 max-w-xl space-y-2 text-sm leading-relaxed text-slate-400">
+      {profile.intro.map((line) => <p>{line}</p>)}
+    </div>
+
+    <dl class="mt-8 grid gap-x-6 gap-y-4 sm:grid-cols-3">
+      {
+        facts.map((fact) => (
+          <div>
+            <dt class="text-xs text-slate-500">{fact.label}</dt>
+            <dd class="mt-1 text-sm leading-relaxed text-slate-300">{fact.value}</dd>
+          </div>
+        ))
+      }
+    </dl>
   </section>
 
-  <section class="mt-10 grid gap-4 sm:grid-cols-3">
-    {
-      entries.map((entry) => (
-        <a
-          href={withBase(entry.href)}
-          class="group flex flex-col rounded-xl border border-ink-800 bg-ink-900/60 p-5 transition-colors hover:border-accent/50 hover:bg-ink-900"
-        >
-          <span class="text-base font-semibold text-slate-100 group-hover:text-accent-soft">
-            {entry.title}
-          </span>
-          <span class="mt-2 flex-1 text-sm leading-relaxed text-slate-400">{entry.summary}</span>
-          <span class="mt-4 text-xs text-slate-500">{entry.meta} →</span>
+  <!-- 作品 -->
+  <section class="mt-12">
+    <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+      <h2 class="text-base font-semibold text-slate-100">作品</h2>
+      <a href={withBase('/projects')} class="text-xs text-slate-500 hover:text-accent-soft">
+        全部 {works.length} 个 →
+      </a>
+    </div>
+    <p class="mt-1 text-xs text-slate-500">按时间倒序。每条下面的一行数据可以在对应页面复现。</p>
+
+    <ol class="mt-6 divide-y divide-ink-800/70 border-y border-ink-800/70">
+      {
+        works.map((work, index) => (
+          <li class="group py-5">
+            <a href={withBase(work.href)} class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <span class="font-mono text-xs text-slate-600">
+                {String(index + 1).padStart(2, '0')}
+              </span>
+              <span class="text-sm font-semibold text-slate-100 group-hover:text-accent-soft">
+                {work.title}
+              </span>
+              <span class="rounded border border-ink-800 px-1.5 py-0.5 text-[11px] text-slate-500">
+                {work.status}
+              </span>
+              <span class="ml-auto font-mono text-xs text-slate-600">{work.period}</span>
+            </a>
+
+            <p class="mt-2 text-sm leading-relaxed text-slate-400">{work.summary}</p>
+
+            <p class="mt-3 font-mono text-[11px] leading-relaxed text-slate-500">
+              <span class="text-slate-600">数据　</span>{work.evidence}
+            </p>
+
+            <div class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-600">
+              {work.tags.map((tag) => <span>#{tag}</span>)}
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+  </section>
+
+  <!-- 笔记 -->
+  <section class="mt-12">
+    <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+      <h2 class="text-base font-semibold text-slate-100">笔记</h2>
+      <a href={withBase('/notes')} class="text-xs text-slate-500 hover:text-accent-soft">
+        全部 {notes.length} 篇 →
+      </a>
+    </div>
+    <p class="mt-1 text-xs text-slate-500">
+      算法题的错误复盘。每篇同一套结构，重点在「为什么错」。
+    </p>
+
+    <ul class="mt-6 divide-y divide-ink-800/70 border-y border-ink-800/70">
+      {
+        latest.map((note) => (
+          <li>
+            <a
+              href={withBase(`/notes/${note.id}`)}
+              class="group flex flex-wrap items-baseline gap-x-3 gap-y-1 py-3"
+            >
+              <span class="font-mono text-xs text-slate-600">{fmt(note.data.date)}</span>
+              <span class="flex-1 text-sm text-slate-300 group-hover:text-accent-soft">
+                {note.data.title}
+              </span>
+              {note.data.source && (
+                <span class="rounded bg-ink-800 px-1.5 py-0.5 text-[11px] text-slate-500">
+                  {note.data.source}
+                </span>
+              )}
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <!-- 能力：按做过的事分，不按熟练度排 -->
+  <section class="mt-12">
+    <h2 class="text-base font-semibold text-slate-100">能做什么</h2>
+    <p class="mt-1 text-xs text-slate-500">按「手写过、跑通过」收录，不是熟练度排名。</p>
+
+    <div class="mt-6 grid gap-px overflow-hidden rounded-xl border border-ink-800 bg-ink-800 sm:grid-cols-3">
+      {
+        capabilities.map((group) => (
+          <div class="bg-ink-950 p-4">
+            <div class="flex items-baseline justify-between gap-2">
+              <p class="text-xs font-medium text-slate-300">{group.group}</p>
+              <p class="text-[11px] text-slate-600">{group.note}</p>
+            </div>
+            <ul class="mt-3 space-y-1.5 text-xs leading-relaxed text-slate-400">
+              {group.items.map((item) => <li>· {item}</li>)}
+            </ul>
+          </div>
+        ))
+      }
+    </div>
+  </section>
+
+  <!-- 联系 -->
+  <section class="mt-12 border-t border-ink-800/70 pt-6">
+    <h2 class="text-base font-semibold text-slate-100">联系</h2>
+    <div class="mt-4 flex flex-wrap gap-x-8 gap-y-3 text-xs">
+      <div>
+        <p class="text-slate-500">邮箱</p>
+        <a class="mt-1 block text-accent-soft hover:underline" href={`mailto:${site.email}`}>
+          {site.email}
         </a>
-      ))
-    }
+      </div>
+      <div>
+        <p class="text-slate-500">GitHub</p>
+        <a
+          class="mt-1 block text-accent-soft hover:underline"
+          href={site.github}
+          rel="noreferrer"
+        >
+          {site.github}
+        </a>
+      </div>
+    </div>
+    <p class="mt-4 text-[11px] leading-relaxed text-slate-600">
+      站点：Astro 静态站，无后端，未接第三方接口。占位字段在 src/config.ts 里改。
+    </p>
   </section>
 </Layout>
