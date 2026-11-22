@@ -41,6 +41,17 @@ export const facts = [
 /** 作品：按日期倒序 */
 export const works: Work[] = [
   {
+    title: '并发实验：从崩溃到 97% CPU',
+    href: '/projects/concurrency-lab',
+    period: '2026-11',
+    date: '2026-11-22',
+    summary:
+      '两个线程共享一个 deque 的逐步实验。从无锁导致的堆损坏，到用 ThreadSanitizer 定位竞争，再到加锁后出现的忙等——每步都留下报错原文和采样数据。',
+    evidence: '8 次跑崩 6 次 · TSan 12 条警告 → 0 条 · 忙等线程 CPU 97.5%',
+    tags: ['C++', '并发', '调试'],
+    status: '实验记录',
+  },
+  {
     title: 'C++17 线程池与阻塞队列',
     href: '/projects/cpp-thread-pool',
     period: '2026-11',

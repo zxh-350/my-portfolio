@@ -1,0 +1,382 @@
+---
+import Layout from '../../components/Layout.astro';
+import { withBase } from '../../lib/paths';
+
+const crashRuns = [
+  { n: 1, result: '崩溃 exit=134', kind: 'bad' },
+  { n: 2, result: '崩溃 exit=134', kind: 'bad' },
+  { n: 3, result: 'final size = 384', kind: 'warn' },
+  { n: 4, result: 'final size = 0', kind: 'ok' },
+  { n: 5, result: '崩溃 exit=134', kind: 'bad' },
+  { n: 6, result: '崩溃 exit=134', kind: 'bad' },
+  { n: 7, result: '崩溃 exit=134', kind: 'bad' },
+  { n: 8, result: '崩溃 exit=134', kind: 'bad' },
+];
+
+const raceKinds = [
+  { who: '队列空不空', read: 'empty()　第 12 行', write: 'push_back　第 8 行' },
+  { who: '取走元素', read: 'pop_front()　第 13 行', write: 'push_back　第 8 行' },
+  { who: '内部指针数组搬家', read: 'pop_front 正在读节点指针', write: '_M_reallocate_map 正在搬指针' },
+];
+
+const threads = [
+  { tid: '470', stat: 'Sl+', cpu: '0.0', role: '主线程：在 join 上睡眠' },
+  { tid: '472', stat: 'Sl+', cpu: '0.0', role: '生产者：在 sleep_for 上睡眠' },
+  { tid: '473', stat: 'Rl+', cpu: '97.5', role: '消费者：在空队列上疯狂转圈' },
+];
+
+const lessons = [
+  '报错清单里第一条几乎总是真因，后面的往往是它连带的。先修第一条再重编译。',
+  '「重新跑了一遍编译」不等于「改过代码」。报错一模一样时，先确认文件真的存盘了。',
+  '数据竞争的下场有两种：崩溃（堆损坏）和「不崩但结果错」。后者更危险，因为它看起来正常。',
+  '工具各有边界：ASan 抓内存越界，TSan 抓并发竞争，用错工具等于白忙。',
+  'TSan 报的「N 条警告」往往只是同一个根因在不同内存字段上重复暴露，要按冲突点归类。',
+  '探针本身必须能证明正确性，否则「final size 不固定」你根本分不清是 bug 还是程序本来就没保证。',
+  'ps -p 看的是主线程；要看每个线程的状态必须用 ps -T。',
+  '忙等不是「慢一点」，是把一个核白白烧掉。加 sleep 只是把 100% 变成 1%，没有解决延迟问题。',
+];
+---
+
+<Layout
+  title="从崩溃到 97% CPU：一次并发实验的完整演进"
+  description="生产消费者实验的完整踩坑记录：数据竞争、ThreadSanitizer、加锁、忙等。含全部报错原文。"
+>
+  <nav class="text-xs text-slate-500">
+    <a class="hover:text-slate-300" href={withBase('/projects')}>← 作品</a>
+  </nav>
+
+  <header class="mt-4">
+    <h1 class="text-xl leading-snug font-semibold text-slate-100 sm:text-2xl">
+      从崩溃到 97% CPU：一次并发实验的完整演进
+    </h1>
+    <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+      <time datetime="2026-11-22">2026-11-22</time>
+      <span class="rounded bg-ink-800 px-2 py-0.5">实验记录</span>
+      <span>#并发</span><span>#C++</span><span>#数据竞争</span><span>#TSan</span><span>#调试</span>
+    </div>
+    <p class="mt-4 rounded-lg border border-ink-800 bg-ink-900/60 p-3 text-sm text-slate-300">
+      <span class="text-slate-500">实验目标：</span>
+      两个线程共享一个 <code class="font-mono text-xs">std::deque</code>，一个放数据、一个取数据。
+      不查资料、不直接抄答案，从「什么都不做」开始，一层层把问题踩出来，
+      直到明白为什么必须有条件变量。
+    </p>
+  </header>
+
+  <section class="mt-8">
+    <h2 class="text-base font-semibold text-slate-100">阶段一：还没跑起来，先被编译拦住</h2>
+    <p class="mt-2 text-sm leading-relaxed text-slate-400">
+      第一版代码写出来，编译直接报三条错。看起来像三个问题，其实只有两个真因 ——
+      每线程的构造语句后面漏了分号：
+    </p>
+    <div class="mt-3 rounded-lg border border-ink-800 bg-ink-900/40 p-4">
+      <p class="font-mono text-xs leading-relaxed text-slate-300">
+        v0_probe.cpp:10:5: error: expected ',' or ';' before 'std'<br />
+        v0_probe.cpp:14:6: error: expected primary-expression before ')' token<br />
+        v0_probe.cpp:16:5: error: 'consumer' was not declared in this scope
+      </p>
+    </div>
+    <p class="mt-3 text-sm leading-relaxed text-slate-400">
+      第三条是<b class="text-slate-300">纯粹的连带错误</b>：第 10 行那句解析失败，编译器根本没成功声明
+      <code class="font-mono text-xs text-slate-300">consumer</code>，于是到第 16 行说「找不到 consumer」。
+    </p>
+    <p class="mt-3 text-sm leading-relaxed text-slate-400">
+      这里学到一个规律：<b class="text-slate-300">编译器报错的行号，经常是错误真正位置的下一行</b>。
+      它要读到下一个 token 才发现「上一句没结束」。所以看到
+      <code class="font-mono text-xs text-slate-300">expected ';' before XXX</code>，
+      先去看 XXX 的上一行末尾。
+    </p>
+    <p class="mt-3 text-sm leading-relaxed text-slate-400">
+      另外还踩了个环境坑：在 PowerShell 里敲 bash 命令
+      <code class="font-mono text-xs text-slate-300">mkdir -p ~/bq-lab &amp;&amp; cd ~/bq-lab</code>，
+      报「标记 <code class="font-mono text-xs">&amp;&amp;</code> 不是此版本中的有效语句分隔符」——
+      PowerShell 5.1 不支持 <code class="font-mono text-xs">&amp;&amp;</code>。
+      判断自己在哪个 shell：提示符是 <code class="font-mono text-xs">PS C:\...</code> 就是 PowerShell，
+      <code class="font-mono text-xs">xh@zxh:...$</code> 才是 Linux。
+    </p>
+  </section>
+
+  <section class="mt-8">
+    <h2 class="text-base font-semibold text-slate-100">阶段二：无锁直接操作 deque —— 8 次崩 6 次</h2>
+    <p class="mt-2 text-sm leading-relaxed text-slate-400">
+      补上分号后能编译了。运行结果是这样：
+    </p>
+    <div class="mt-3 overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="border-b border-ink-800 text-left text-xs text-slate-500">
+            <th class="py-2 pr-4 font-normal">第几次</th>
+            <th class="py-2 font-normal">结果</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            crashRuns.map((r) => (
+              <tr class="border-b border-ink-800/60">
+                <td class="py-1.5 pr-4 text-slate-500">{r.n}</td>
+                <td class={`py-1.5 font-mono text-xs ${
+                  r.kind === 'bad' ? 'text-red-400' : r.kind === 'warn' ? 'text-amber-400' : 'text-emerald-400'
+                }`}>{r.result}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="mt-3 text-sm leading-relaxed text-slate-400">
+      崩溃时的报错有好几种，但都是同一件事 ——
+      <b class="text-slate-300">deque 内部结构被两个线程同时改乱，它去释放/搬运状态不对的内存</b>，
+      glibc 检测到就<b class="text-slate-300">主动中止程序</b>：
+    </p>
+    <div class="mt-3 rounded-lg border border-ink-800 bg-ink-900/40 p-4">
+      <p class="font-mono text-xs leading-relaxed text-slate-300">
+        double free or corruption (out)<br />
+        double free or corruption (!prev)<br />
+        munmap_chunk(): invalid pointer<br />
+        free(): double free detected in tcache 2
+      </p>
+    </div>
+    <p class="mt-3 text-sm leading-relaxed text-slate-400">
+      它们全部是 <code class="font-mono text-xs text-slate-300">exit=134</code>，也就是
+      <code class="font-mono text-xs text-slate-300">SIGABRT</code>（128+6）。
+      对照记一下：<code class="font-mono text-xs text-slate-300">139</code> 是
+      <code class="font-mono text-xs">SIGSEGV</code>（段错误），<code class="font-mono text-xs">137</code> 是
+      <code class="font-mono text-xs">SIGKILL</code>（常见于 OOM）。
+    </p>
+    <p class="mt-3 text-sm leading-relaxed text-slate-400">
+      最值得注意的是第 3 次：<b class="text-slate-300">它没崩，还给出了一个看着正常的数字</b>
+      （<code class="font-mono text-xs">final size = 384</code>）。
+      跑多次还能看到 <code class="font-mono text-xs">22524</code>、<code class="font-mono text-xs">33897</code>、
+      <code class="font-mono text-xs">52897</code> 这类结果。
+      数据竞争最危险的地方就在这里：<b class="text-slate-300">不崩溃不代表是对的</b>。
+    </p>
+    <p class="mt-3 text-sm leading-relaxed text-slate-400">
+      至于为什么崩：两个线程对同一个
+      <code class="font-mono text-xs text-slate-300">std::deque</code> 调用
+      <code class="font-mono text-xs">push_back</code> / <code class="font-mono text-xs">pop_front</code> / <code class="font-mono text-xs">empty</code>，
+      而这些操作<b class="text-slate-300">都不是原子的</b> —— 它们内部会改指针、改计数，装满了还要扩容搬数据。
+    </p>
+  </section>
+
+  <section class="mt-8">
+    <h2 class="text-base font-semibold text-slate-100">阶段三：ThreadSanitizer，以及它自己的两个坑</h2>
+    <p class="mt-2 text-sm leading-relaxed text-slate-400">
+      想看清竞争，用 <code class="font-mono text-xs text-slate-300">-fsanitize=thread</code> 编译。但先撞了两个问题。
+    </p>
+
+    <h3 class="mt-4 text-sm font-semibold text-slate-300">坑 1：TSan 启动就失败</h3>
+    <p class="mt-2 text-sm leading-relaxed text-slate-400">
+      运行直接退出，什么都拿不到：
+    </p>
+    <div class="mt-2 rounded-lg border border-ink-800 bg-ink-900/40 p-4">
+      <p class="font-mono text-xs text-slate-300">
+        FATAL: ThreadSanitizer: unexpected memory mapping 0x5c5c84af0000-0x5c5c84af2000
+      </p>
+    </div>
+    <p class="mt-2 text-sm leading-relaxed text-slate-400">
+      原因是新内核的 ASLR 随机化范围超出了 TSan 的假设。
+      <b class="text-slate-300">解决办法：运行时关掉 ASLR</b>：
+    </p>
+    <div class="mt-2 rounded-lg border border-ink-800 bg-ink-900/40 p-4">
+      <p class="font-mono text-xs text-slate-300">setarch x86_64 -R ./程序</p>
+    </div>
+
+    <h3 class="mt-4 text-sm font-semibold text-slate-300">坑 2：TSan 和「真崩溃」抢时序</h3>
+    <p class="mt-2 text-sm leading-relaxed text-slate-400">
+      用 100000 次迭代跑，deque 的堆损坏会<b class="text-slate-300">先于</b> TSan 的检测发生，
+      程序直接段错误退出，一条报告都拿不到。
+      <b class="text-slate-300">把迭代数降到 2000 左右</b>，才来得及输出报告。
+    </p>
+
+    <h3 class="mt-4 text-sm font-semibold text-slate-300">拿到 12 条警告，其实只有 3 个冲突点</h3>
+    <div class="mt-2 overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="border-b border-ink-800 text-left text-xs text-slate-500">
+            <th class="py-2 pr-4 font-normal">冲突</th>
+            <th class="py-2 pr-4 font-normal">读的一方</th>
+            <th class="py-2 font-normal">写的一方</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            raceKinds.map((r) => (
+              <tr class="border-b border-ink-800/60">
+                <td class="py-2 pr-4 text-slate-300">{r.who}</td>
+                <td class="py-2 pr-4 font-mono text-xs text-slate-400">{r.read}</td>
+                <td class="py-2 font-mono text-xs text-slate-400">{r.write}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="mt-3 text-sm leading-relaxed text-slate-400">
+      报告里最有用的一行是这个：
+    </p>
+    <div class="mt-2 rounded-lg border border-ink-800 bg-ink-900/40 p-4">
+      <p class="font-mono text-xs text-slate-300">
+        Location is global 'q' of size 80 at 0x55555555a040
+      </p>
+    </div>
+    <p class="mt-2 text-sm leading-relaxed text-slate-400">
+      它直接告诉你：<b class="text-slate-300">冲突就发生在这个全局变量自己的 80 字节里</b>。
+      <code class="font-mono text-xs">deque</code> 对象本身只存一组指针和计数，两个线程就在这 80 字节上打架。
+    </p>
+    <p class="mt-3 text-sm leading-relaxed text-slate-400">
+      最致命的是第三类：deque 装满了要扩容，它会把指向各节点块的
+      <b class="text-slate-300">指针数组整体搬家</b>；就在搬家的那一刻，消费者线程正在读那个数组 ——
+      读到的是一份「搬了一半的地图」。堆损坏就是这么来的。
+    </p>
+  </section>
+
+  <section class="mt-8">
+    <h2 class="text-base font-semibold text-slate-100">阶段四：加一把锁 —— 崩溃消失，竞争归零</h2>
+    <p class="mt-2 text-sm leading-relaxed text-slate-400">
+      给两处临界区各套一个
+      <code class="font-mono text-xs text-slate-300">std::lock_guard</code>（构造时加锁、出作用域自动解锁，
+      即使抛异常也会解锁）。结果：
+    </p>
+    <ul class="mt-3 space-y-1.5 text-sm leading-relaxed text-slate-400">
+      <li>· <b class="text-slate-300">8 次运行全部 exit=0，崩溃彻底消失</b></li>
+      <li>· <b class="text-slate-300">ThreadSanitizer 从 12 条警告变成 0 条</b></li>
+    </ul>
+    <p class="mt-3 text-sm leading-relaxed text-slate-400">
+      但有一件必须说清楚的事：<b class="text-slate-300">final size 仍然不固定</b> ——
+      实测是 <code class="font-mono text-xs">0 / 1674 / 4206 / 11851 / 28055 / 4266</code> 这样变化。
+    </p>
+    <p class="mt-3 text-sm leading-relaxed text-slate-400">
+      <b class="text-slate-300">这不算 bug</b>。因为消费者的循环次数是固定 100000 次：
+      它可能先把 100000 次跑完，而生产者还在放数据，队列里自然剩一堆。
+      这暴露的是一个更根本的问题 ——
+      <b class="text-slate-300">这个探针本身没有「正确性」保证，它只能用来观察「共享会怎么坏」</b>。
+    </p>
+  </section>
+
+  <section class="mt-8">
+    <h2 class="text-base font-semibold text-slate-100">阶段五：改成「取到队列空」—— 结果对了，CPU 烧了</h2>
+    <p class="mt-2 text-sm leading-relaxed text-slate-400">
+      要验证正确性，消费者必须一直取到队列空为止（生产者放完打一个标记）：
+    </p>
+    <div class="mt-3 rounded-lg border border-ink-800 bg-ink-900/40 p-4">
+      <p class="font-mono text-xs leading-relaxed text-slate-300">
+        while (true) &#123;<br />
+        &nbsp;&nbsp;lock_guard g(m);<br />
+        &nbsp;&nbsp;if (!q.empty()) q.pop_front();<br />
+        &nbsp;&nbsp;else if (done.load()) break;   // 生产完了 且 取空了<br />
+        &#125;                                       // 队列空的时候：什么也没做，直接下一轮
+      </p>
+    </div>
+    <p class="mt-3 text-sm leading-relaxed text-slate-400">
+      结果：<b class="text-slate-300">final size 恒为 0，跑 3 次 3 次正确</b>。正确性终于有保证了。
+    </p>
+    <p class="mt-3 text-sm leading-relaxed text-slate-400">
+      然后测 CPU 代价 —— 把生产者改成每放一条睡 10ms（制造「消费者经常等不到数据」），
+      墙钟 1.03 秒，用 <code class="font-mono text-xs text-slate-300">ps -T</code> 采样每个线程：
+    </p>
+    <div class="mt-3 overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="border-b border-ink-800 text-left text-xs text-slate-500">
+            <th class="py-2 pr-4 font-normal">线程</th>
+            <th class="py-2 pr-4 font-normal">stat</th>
+            <th class="py-2 pr-4 font-normal">%CPU</th>
+            <th class="py-2 font-normal">它在干什么</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            threads.map((t) => (
+              <tr class="border-b border-ink-800/60">
+                <td class="py-2 pr-4 font-mono text-xs text-slate-500">{t.tid}</td>
+                <td class="py-2 pr-4 font-mono text-xs text-slate-400">{t.stat}</td>
+                <td class={`py-2 pr-4 font-mono text-xs ${t.cpu === '97.5' ? 'text-red-400' : 'text-slate-400'}`}>
+                  {t.cpu}
+                </td>
+                <td class="py-2 text-slate-400">{t.role}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+    <p class="mt-3 text-sm leading-relaxed text-slate-400">
+      进程整体 <b class="text-slate-300">97.6%</b>。那个
+      <code class="font-mono text-xs">Rl+</code>（running）的消费者线程，这一秒里唯一做的事是：
+      <b class="text-slate-300">抢锁 → 看队列空不空 → 解锁 → 再抢锁</b>。它没有任何产出。
+    </p>
+    <p class="mt-3 text-sm leading-relaxed text-slate-400">
+      这就是忙等（busy waiting）。不是书上抄来的概念，是量出来的 97.5%。
+    </p>
+  </section>
+
+  <section class="mt-8">
+    <h2 class="text-base font-semibold text-slate-100">所以为什么必须用条件变量</h2>
+    <p class="mt-2 text-sm leading-relaxed text-slate-400">
+      两种「等」的方式对照：
+    </p>
+    <div class="mt-3 grid gap-3 sm:grid-cols-2">
+      <div class="rounded-lg border border-red-500/30 bg-red-500/5 p-3">
+        <p class="text-xs text-red-300">忙等（polling）</p>
+        <p class="mt-1.5 font-mono text-xs leading-relaxed text-slate-300">
+          while (true) &#123;<br />
+          &nbsp;&nbsp;lock;<br />
+          &nbsp;&nbsp;if (empty) continue;  // 97% CPU 花在这<br />
+          &nbsp;&nbsp;pop;<br />
+          &#125;
+        </p>
+        <p class="mt-2 text-xs leading-relaxed text-slate-400">自己反复问，CPU 烧满</p>
+      </div>
+      <div class="rounded-lg border border-emerald-500/30 bg-emerald-500/5 p-3">
+        <p class="text-xs text-emerald-300">条件变量（event-driven）</p>
+        <p class="mt-1.5 font-mono text-xs leading-relaxed text-slate-300">
+          unique_lock lk(m);<br />
+          cv.wait(lk, [&amp;]&#123; return !q.empty(); &#125;);<br />
+          pop;
+        </p>
+        <p class="mt-2 text-xs leading-relaxed text-slate-400">睡过去，等生产者叫醒，CPU 几乎为 0</p>
+      </div>
+    </div>
+    <p class="mt-3 text-sm leading-relaxed text-slate-400">
+      有个常见的「偷懒方案」要在这一步排除掉：<b class="text-slate-300">在循环里加
+      <code class="font-mono text-xs">sleep_for(1ms)</code></b>。
+      它只是把 100% CPU 变成 1%，但没有解决根本问题 —— 它引入了
+      <b class="text-slate-300">延迟</b>（平均要等半个周期，最坏一个周期），而且本质仍是轮询。
+      条件变量是纯事件驱动：生产者一放数据立刻唤醒，理论上零延迟、零空转。
+    </p>
+    <p class="mt-3 text-sm leading-relaxed text-slate-400">
+      另外，<code class="font-mono text-xs text-slate-300">wait</code> 内部实际做了四件事：
+      <b class="text-slate-300">释放锁 → 睡进等待队列 → 被唤醒后重新抢锁 → 再检查一次条件</b>。
+      第一步就是为什么它必须配 <code class="font-mono text-xs">unique_lock</code>
+      而不能用 <code class="font-mono text-xs">lock_guard</code> ——
+      后者没有「中途解锁」的能力。
+    </p>
+  </section>
+
+  <section class="mt-8">
+    <h2 class="text-base font-semibold text-slate-100">可迁移的 8 条经验</h2>
+    <ol class="mt-3 space-y-2 text-sm leading-relaxed text-slate-400">
+      {lessons.map((l, i) => <li><span class="text-slate-300">{i + 1}.</span> {l}</li>)}
+    </ol>
+  </section>
+
+  <section class="mt-8">
+    <h2 class="text-base font-semibold text-slate-100">完整命令清单（可复现）</h2>
+    <div class="mt-3 rounded-lg border border-ink-800 bg-ink-900/40 p-4">
+      <p class="font-mono text-xs leading-relaxed text-slate-300">
+        # 1. 无锁版：看崩溃（8 次里崩 6 次）<br />
+        g++ -O2 -std=c++17 -pthread v0_probe.cpp -o v0<br />
+        for i in 1 2 3 4 5 6 7 8; do ./v0; echo "  ^ exit=$?"; done<br />
+        <br />
+        # 2. TSan：看竞争（必须关 ASLR，迭代数降到 2000）<br />
+        g++ -O1 -g -fsanitize=thread -std=c++17 -pthread v0_small.cpp -o v0_tsan<br />
+        setarch x86_64 -R ./v0_tsan<br />
+        <br />
+        # 3. 加锁版：崩溃消失、TSan 归零<br />
+        <br />
+        # 4. 忙等版：看 CPU（线程级采样）<br />
+        ./v2b &amp;<br />
+        ps -T -p $! -o tid=,stat=,pcpu=,comm=
+      </p>
+    </div>
+  </section>
+</Layout>
