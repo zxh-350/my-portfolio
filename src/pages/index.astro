@@ -149,12 +149,16 @@ const fmt = (d: Date) => d.toISOString().slice(0, 10);
   <section class="mt-12 border-t border-ink-800/70 pt-6">
     <h2 class="text-base font-semibold text-slate-100">联系</h2>
     <div class="mt-4 flex flex-wrap gap-x-8 gap-y-3 text-xs">
-      <div>
-        <p class="text-slate-500">邮箱</p>
-        <a class="mt-1 block text-accent-soft hover:underline" href={`mailto:${site.email}`}>
-          {site.email}
-        </a>
-      </div>
+      {
+        site.email && (
+          <div>
+            <p class="text-slate-500">邮箱</p>
+            <a class="mt-1 block text-accent-soft hover:underline" href={`mailto:${site.email}`}>
+              {site.email}
+            </a>
+          </div>
+        )
+      }
       <div>
         <p class="text-slate-500">GitHub</p>
         <a
@@ -162,12 +166,12 @@ const fmt = (d: Date) => d.toISOString().slice(0, 10);
           href={site.github}
           rel="noreferrer"
         >
-          {site.github}
+          {site.github.replace('https://github.com/', '')}
         </a>
       </div>
     </div>
     <p class="mt-4 text-[11px] leading-relaxed text-slate-600">
-      站点：Astro 静态站，无后端，未接第三方接口。占位字段在 src/config.ts 里改。
+      站点：Astro 静态站，无后端，不接第三方接口。
     </p>
   </section>
 </Layout>

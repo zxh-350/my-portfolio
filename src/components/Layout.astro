@@ -85,7 +85,7 @@ const isCurrent = (href: string) =>
       >
         <span>© {new Date().getFullYear()} {site.author} · 自用记录，非商业项目</span>
         <span class="flex gap-3">
-          <a class="hover:text-slate-300" href={`mailto:${site.email}`}>邮箱</a>
+          {site.email && <a class="hover:text-slate-300" href={`mailto:${site.email}`}>邮箱</a>}
           <a class="hover:text-slate-300" href={site.github} rel="noreferrer">GitHub</a>
         </span>
       </div>
