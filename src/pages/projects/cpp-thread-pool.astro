@@ -1,4 +1,4 @@
-﻿---
+---
 import Layout from '../../components/Layout.astro';
 import { withBase } from '../../lib/paths';
 
@@ -68,6 +68,15 @@ const limits = [
       在 Linux 下用 C++17 手写的一组并发基础设施组件：底层是<b class="text-slate-300">有界阻塞队列</b>，
       上层是直接复用它搭出来的<b class="text-slate-300">线程池</b>。
       配 10 组单元测试、ThreadSanitizer 数据竞争检测，以及一个带结果校验的 Benchmark。
+    </p>
+    <p class="mt-4 flex flex-wrap items-center gap-3">
+      <a
+        href={withBase('/demo/')}
+        class="inline-flex items-center gap-2 rounded-lg border border-accent/50 bg-accent/10 px-4 py-2 text-sm text-accent-soft transition-colors hover:bg-accent/20"
+      >
+        ▶ 打开交互式演示
+      </a>
+      <span class="text-xs text-slate-500">能直接点：生产者消费者、数据竞争、虚假唤醒</span>
     </p>
   </header>
 
@@ -210,6 +219,10 @@ const limits = [
       仓库里还有一份交互式原理讲解页
       <code class="font-mono text-xs text-slate-300">docs/cxx-concurrency-visual.html</code>：
       单文件、离线可用，把生产者消费者、数据竞争、虚假唤醒做成了可点击的演示。
+      <a
+        href={withBase('/demo/')}
+        class="text-accent-soft underline decoration-accent/40 hover:decoration-accent"
+      >本站可以直接打开</a>。
     </p>
   </section>
 

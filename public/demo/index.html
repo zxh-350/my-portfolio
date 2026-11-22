@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>C++ 并发教室 · 读懂你手上这个项目</title>
+<style>
+:root{
+  --ink:#1b2333; --muted:#64748b; --line:#e6e8ec; --bg:#f7f8fa; --card:#fff;
+  --indigo:#4f46e5; --violet:#7c3aed;
+  --ok:#0b7a55; --okbg:#e8fbf3; --okline:#8fe3c4;
+  --bad:#b91c1c; --badbg:#fdecec; --badline:#fca5a5;
+  --warn:#b45309; --warnbg:#fff7e6; --warnline:#fcd34d;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  background:var(--bg);color:var(--ink);
+  font:15px/1.65 system-ui,-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+header{padding:26px 20px 6px;max-width:1180px;margin:0 auto}
+header h1{margin:0 0 6px;font-size:24px;letter-spacing:.5px}
+header p{margin:0;color:var(--muted);font-size:14px}
+.nav{
+  position:sticky;top:0;z-index:20;display:flex;gap:6px;padding:8px 16px;margin-top:14px;
+  background:rgba(250,250,251,.9);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);
+  overflow-x:auto;white-space:nowrap;
+}
+.nav a{
+  text-decoration:none;color:#334155;background:#fff;border:1px solid var(--line);
+  border-radius:999px;padding:4px 12px;font-size:13px;
+}
+.nav a:hover{border-color:#c7d2fe;color:var(--indigo)}
+main{max-width:1180px;margin:0 auto;padding:6px 16px 40px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px 22px;margin:16px 0;
+  box-shadow:0 1px 2px rgba(16,24,40,.04)}
+.card>h2{margin:0 0 4px;font-size:18px;display:flex;align-items:center;gap:8px}
+.card>h2 .no{
+  display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:8px;
+  background:#eef2ff;color:var(--indigo);font-size:13px;font-weight:700}
+.sub{color:var(--muted);font-size:13.5px;margin:0 0 14px}
+h3{font-size:15px;margin:18px 0 8px}
+h4{font-size:13px;margin:0 0 8px;color:var(--muted);font-weight:600}
+.muted{color:var(--muted)}
+code{background:#f1f5f9;border-radius:5px;padding:1px 5px;font-size:12.5px;
+  font-family:ui-monospace,Consolas,"Cascadia Mono",monospace}
+
+.ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.field{display:flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:4px 8px}
+.field span{font-size:12px;color:var(--muted)}
+.field input{
+  border:0;outline:0;width:46px;font:600 14px/1.4 ui-monospace,Consolas,monospace;color:var(--ink);background:transparent;
+}
+.btn{
+  border:1px solid var(--line);background:#fff;color:#334155;border-radius:10px;padding:7px 13px;
+  font-size:13.5px;cursor:pointer;transition:.15s;font-family:inherit;
+}
+.btn:hover{border-color:#c7d2fe;color:var(--indigo)}
+.btn.primary{background:var(--indigo);border-color:var(--indigo);color:#fff}
+.btn.primary:hover{background:#4338ca;color:#fff}
+.btn.danger{border-color:var(--badline);color:var(--bad)}
+.btn.danger:hover{background:var(--badbg);color:var(--bad)}
+.btn.small{padding:4px 10px;font-size:12.5px;border-radius:8px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:#fff}
+.seg button{border:0;background:transparent;padding:7px 12px;font-size:13px;cursor:pointer;color:#475569;font-family:inherit}
+.seg button.on{background:#eef2ff;color:var(--indigo);font-weight:700}
+.seg button+button{border-left:1px solid var(--line)}
+.chip{
+  display:inline-block;border-radius:999px;padding:2px 9px;font-size:12px;font-weight:700;
+  background:#eef2ff;color:var(--indigo);vertical-align:2px;flex:0 0 auto;
+}
+.chip.ok{background:var(--okbg);color:var(--ok)}
+.chip.bad{background:var(--badbg);color:var(--bad)}
+.chip.warn{background:var(--warnbg);color:var(--warn)}
+
+/* 舞台 */
+.qbox{border:1px solid var(--line);border-radius:12px;padding:12px;background:#fbfcff}
+.qlabel{font-size:12px;color:var(--muted);margin-bottom:8px}
+.qrow{display:flex;gap:8px;flex-wrap:wrap;min-height:44px}
+.slot{
+  width:44px;height:44px;flex:0 0 44px;display:flex;align-items:center;justify-content:center;
+  border:1px dashed #cbd5e1;border-radius:9px;background:#fff;color:#cbd5e1;
+  font:600 16px/1 ui-monospace,Consolas,monospace;transition:.2s;
+}
+.slot.full{border-style:solid;border-color:var(--okline);background:var(--okbg);color:var(--ok)}
+.qrow.full .slot{box-shadow:0 0 0 3px rgba(245,158,11,.12)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+@media (max-width:820px){.cols{grid-template-columns:1fr}}
+.thr{display:flex;flex-direction:column;gap:7px}
+.thread{
+  display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:10px;
+  padding:7px 11px;background:#fff;font-size:13px;transition:.2s;
+}
+.thread b{font-family:ui-monospace,Consolas,monospace;color:var(--indigo);min-width:26px}
+.thread span{flex:1;color:#475569}
+.thread i{font-style:normal;color:#94a3b8;font-size:12px;font-family:ui-monospace,Consolas,monospace}
+.thread.blocked{border-color:var(--warnline);background:var(--warnbg)}
+.thread.blocked span{color:var(--warn)}
+.thread.done{opacity:.6;border-color:var(--okline);background:var(--okbg)}
+.thread.done span{color:var(--ok)}
+.thread.busy{border-color:#a5b4fc;background:#eef2ff}
+.banner{
+  margin-top:14px;padding:11px 14px;border-radius:10px;border-left:4px solid var(--indigo);
+  background:#f6f7ff;font-size:13.5px;line-height:1.6;
+}
+.banner.bad{border-left-color:var(--bad);background:var(--badbg);color:#7f1d1d}
+.banner.ok{border-left-color:var(--ok);background:var(--okbg);color:#064e3b}
+.vars{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.v{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:5px 10px;
+  font:600 13px/1.5 ui-monospace,Consolas,monospace}
+.v small{color:var(--muted);font-weight:400;font-family:system-ui,sans-serif}
+
+/* 竞争 */
+.counterBox{display:flex;gap:20px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.counter{
+  border:1px solid var(--line);border-radius:12px;padding:10px 18px;background:#fff;text-align:center;
+}
+.counter b{display:block;font:700 30px/1.2 ui-monospace,Consolas,monospace;color:var(--indigo)}
+.counter small{color:var(--muted);font-size:12px}
+.lanes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+@media (max-width:720px){.lanes{grid-template-columns:1fr}}
+.lane{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:#fff;font-size:13px}
+.lane.on{border-color:var(--indigo);background:#eef2ff;box-shadow:0 0 0 3px rgba(79,70,229,.12)}
+.lane b{font-family:ui-monospace,Consolas,monospace;color:var(--indigo);margin-right:8px}
+.trace{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.tr{display:flex;gap:10px;padding:6px 11px;border-bottom:1px solid #f1f3f6;font-size:13px;line-height:1.5}
+.tr:last-child{border-bottom:0}
+.tr .n{min-width:24px;text-align:right;color:#9aa4b2;font:11.5px/1.6 ui-monospace,Consolas,monospace}
+.tr.cur{background:#eef2ff}
+.tr.future{opacity:.4}
+.tr .who{font-family:ui-monospace,Consolas,monospace;font-weight:700;color:var(--indigo);min-width:26px}
+.result{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.res{flex:1;min-width:130px;border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:#fff}
+.res b{display:block;font:700 20px/1.3 ui-monospace,Consolas,monospace}
+.res small{color:var(--muted);font-size:12px}
+.res.bad{border-color:var(--badline);background:var(--badbg)}
+.res.bad b{color:var(--bad)}
+.res.ok{border-color:var(--okline);background:var(--okbg)}
+.res.ok b{color:var(--ok)}
+
+/* 条件变量 */
+.cvGrid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:820px){.cvGrid{grid-template-columns:1fr}}
+.cvPanel{border:1px solid var(--line);border-radius:12px;padding:14px;background:#fbfcff}
+.cvPanel h4{margin:0 0 10px;color:var(--ink);font-size:14px}
+.cvState{
+  border-radius:10px;padding:10px 12px;font-size:13px;background:#fff;border:1px dashed #cbd5e1;
+  min-height:62px;line-height:1.55;
+}
+.cvState.ok{border:1px solid var(--okline);background:var(--okbg);color:#064e3b}
+.cvState.bad{border:1px solid var(--badline);background:var(--badbg);color:#7f1d1d}
+.cvState.warn{border:1px dashed var(--warnline);background:var(--warnbg);color:#78350f}
+.cvQueue{margin-top:10px;font-size:12px;color:var(--muted)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:99px;margin-right:6px;vertical-align:1px}
+.dot.sleep{background:#f59e0b}
+.dot.run{background:var(--ok)}
+.dot.dead{background:var(--bad)}
+
+/* 表格 */
+.tbl{width:100%;border-collapse:collapse;font-size:13.5px;margin-top:6px}
+.tbl th,.tbl td{border-bottom:1px solid var(--line);padding:8px 10px;text-align:left;vertical-align:top}
+.tbl th{background:#f8fafc;font-weight:600;color:#475569;font-size:12.5px}
+.tbl tr:last-child td{border-bottom:0}
+.tbl code{background:#f1f5f9;border-radius:5px;padding:1px 5px;font-size:12.5px;white-space:nowrap}
+
+.note{background:#fffdf5;border:1px solid #fde68a;border-radius:10px;padding:10px 14px;font-size:13.5px;margin-top:12px}
+.note.blue{background:#f5f8ff;border-color:#c7d2fe}
+.desc{
+  margin-top:14px;padding:11px 14px;border-radius:10px;background:#f6f7ff;border-left:4px solid var(--indigo);
+  font-size:14px;min-height:52px;display:flex;align-items:center;gap:10px;flex-wrap:wrap
+}
+
+/* 自检 */
+.chk{display:flex;gap:9px;align-items:flex-start;padding:7px 0;border-bottom:1px dashed #eef1f5;font-size:14px}
+.chk:last-child{border-bottom:0}
+.chk input{margin-top:4px;accent-color:var(--indigo);width:16px;height:16px}
+.chk.done span{color:#94a3b8;text-decoration:line-through}
+.checkList{display:grid;grid-template-columns:1fr 1fr;gap:0 22px}
+@media (max-width:820px){.checkList{grid-template-columns:1fr}}
+.score{font-weight:700;color:var(--indigo)}
+
+.qa{border-top:1px dashed #eef1f5;padding:14px 0}
+.qa:first-of-type{border-top:0;padding-top:4px}
+.qt{font-size:14px;font-weight:600;margin:0 0 8px}
+.opt{
+  display:block;width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:9px;
+  padding:8px 12px;margin-bottom:6px;font-size:13.5px;cursor:pointer;font-family:inherit;color:#334155;transition:.12s;
+}
+.opt:hover{border-color:#a5b4fc;background:#fbfbff}
+.opt.right{border-color:var(--okline);background:var(--okbg);color:#064e3b}
+.opt.wrong{border-color:var(--badline);background:var(--badbg);color:#7f1d1d}
+.opt:disabled{cursor:default}
+.qexp{font-size:13px;color:var(--muted);margin-top:6px;display:none;line-height:1.6}
+.qexp.show{display:block}
+footer{max-width:1180px;margin:0 auto;padding:0 16px 70px;color:var(--muted);font-size:13px}
+kbd{background:#fff;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;font:12px/1.5 ui-monospace,Consolas,monospace}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>C++ 并发教室 · 读懂你手上这个项目</h1>
+  <p>你的仓库 <code>Cpp-Backend-Learning</code> 里全部并发知识，拆成 6 块。每一块都能动手点，点完再回去看代码。</p>
+</header>
+
+<nav class="nav">
+  <a href="#s0">0 项目地图</a>
+  <a href="#s1">1 生产者消费者舞台</a>
+  <a href="#s2">2 数据竞争</a>
+  <a href="#s3">3 条件变量</a>
+  <a href="#s4">4 逐行卡片</a>
+  <a href="#s5">5 故障对照</a>
+  <a href="#s6">6 自检</a>
+</nav>
+
+<main>
+
+<!-- ============ 0 ============ -->
+<section class="card" id="s0">
+  <h2><span class="no">0</span>先看地图：这个项目只有三样东西</h2>
+  <p class="sub">看不懂代码，往往不是语法问题，是不知道"谁负责什么"。先把分工钉死。</p>
+
+  <table class="tbl">
+    <tr><th style="width:24%">文件</th><th style="width:18%">角色</th><th>它负责什么</th></tr>
+    <tr>
+      <td><code>include/blocking_queue.h</code></td>
+      <td><span class="chip">组件</span></td>
+      <td>一个<b>有界阻塞队列</b>。锁、两个条件变量、关闭标志全在里面。它是"零件"。</td>
+    </tr>
+    <tr>
+      <td><code>src/producer_consumer.cpp</code></td>
+      <td><span class="chip">用法</span></td>
+      <td>开 3 个生产者线程 + 4 个消费者线程，用上面那个零件跑一遍。它是"装配说明书"。</td>
+    </tr>
+    <tr>
+      <td><code>CMakeLists.txt</code></td>
+      <td><span class="chip">构建</span></td>
+      <td>告诉编译器：哪些源文件、C++17、开 <code>-Wall</code>、链 <code>Threads</code>。它不参与运行。</td>
+    </tr>
+  </table>
+
+  <h3>你敲一条命令，背后发生什么</h3>
+  <div class="desc" style="display:block">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <span class="chip">cmake -B build</span><span class="muted">读 CMakeLists.txt，生成 Makefile →</span>
+      <span class="chip">cmake --build build</span><span class="muted">调用 g++ 编每个 .cpp 并链接 →</span>
+      <span class="chip">./build/demo --pc</span><span class="muted">操作系统创建进程，进程里再创建 7 个线程</span>
+    </div>
+  </div>
+
+  <div class="note">
+    <b>一句话主线：</b>一个队列 + 一把锁 + 两个条件变量 = 阻塞队列。
+    <br>两个条件变量分别管两件事：<code>not_empty_</code> 管"队列空了，消费者睡"，<code>not_full_</code> 管"队列满了，生产者睡"。
+  </div>
+</section>
+
+<!-- ============ 1 ============ -->
+<section class="card" id="s1">
+  <h2><span class="no">1</span>舞台：亲眼看它跑，也亲眼看它卡住</h2>
+  <p class="sub">
+    左边生产者往队列放，右边消费者从队列取。队列满了生产者睡，队列空了消费者睡。
+    <b>试着永远不点"关闭队列"</b>，你会看到程序进入永久阻塞——就是你昨天按 <kbd>Ctrl</kbd>+<kbd>C</kbd> 的那一次。
+  </p>
+
+  <div class="ctl">
+    <div class="field"><span>队列容量</span><input id="capIn" value="6" type="number" min="2" max="10"></div>
+    <div class="field"><span>生产者</span><input id="prodIn" value="3" type="number" min="1" max="5"></div>
+    <div class="field"><span>消费者</span><input id="consIn" value="3" type="number" min="1" max="5"></div>
+    <button class="btn primary" id="btnPlay">▶ 播放</button>
+    <button class="btn" id="btnStep">单步 →</button>
+    <button class="btn danger" id="btnClose">队列 Close()</button>
+    <button class="btn" id="btnReset">⟲ 重置</button>
+    <div class="field" style="margin-left:auto"><span>速度</span>
+      <select id="speed" style="border:0;background:transparent;font:inherit;font-size:13px;outline:0">
+        <option value="900">慢</option>
+        <option value="560" selected>中</option>
+        <option value="280">快</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="qbox">
+    <div class="qlabel">队列（容量 <b id="capLbl">6</b>）· 左边进右边出 · 实心格子 = 有数据</div>
+    <div class="qrow" id="qRow"></div>
+  </div>
+
+  <div class="cols">
+    <div>
+      <h4>生产者（Push 往队列放）</h4>
+      <div class="thr" id="prodRow"></div>
+    </div>
+    <div>
+      <h4>消费者（Pop 从队列取，取到要"处理"一轮）</h4>
+      <div class="thr" id="consRow"></div>
+    </div>
+  </div>
+
+  <div class="banner" id="banner">点「播放」或「单步」开始。</div>
+
+  <div class="vars">
+    <span class="v">已生产 <b id="stProduced">0</b></span>
+    <span class="v">已消费 <b id="stConsumed">0</b></span>
+    <span class="v">队列长度 <b id="stQueue">0</b></span>
+    <span class="v">轮次 <b id="stTick">0</b></span>
+  </div>
+
+  <div class="note blue">
+    <b>动手做两个实验：</b><br>
+    ① 让它一直跑到生产者结束，别点 Close → 看横幅变红，消费者全在"等数据"。这就是<b>永久阻塞</b>，程序不会自己退出。<br>
+    ② 再点「队列 Close()」→ 消费者被唤醒、一个个退出，横幅变绿。<b>Close() 就是那根救命绳。</b>
+  </div>
+</section>
+
+<!-- ============ 2 ============ -->
+<section class="card" id="s2">
+  <h2><span class="no">2</span>为什么必须有锁：一次丢失的加法</h2>
+  <p class="sub">
+    <code>counter++</code> 在机器里其实是三步：<b>读 → 加 → 写回</b>。两个线程各自做一遍，如果中间被插队，就会有一次加法凭空消失。
+    下面用单步演示这个交错，再跑一万次看统计。
+  </p>
+
+  <div class="ctl">
+    <div class="seg" id="raceSeg">
+      <button data-m="nolock" class="on">不加锁</button>
+      <button data-m="lock">加 mutex</button>
+    </div>
+    <button class="btn" id="raceStep">下一步 →</button>
+    <button class="btn" id="raceReset">⟲ 重置</button>
+    <button class="btn primary" id="raceStat">跑 10000 次，看丢多少</button>
+  </div>
+
+  <div class="counterBox">
+    <div class="counter"><b id="raceVal">0</b><small>counter 的值</small></div>
+    <div class="counter"><b id="raceExpect">2</b><small>理想结果</small></div>
+    <div class="counter" id="raceLostBox"><b id="raceLost">0</b><small>丢失的次数</small></div>
+    <div class="lane" id="laneT1" style="flex:1;min-width:150px"><b>T1</b><span id="t1txt">等待</span></div>
+    <div class="lane" id="laneT2" style="flex:1;min-width:150px"><b>T2</b><span id="t2txt">等待</span></div>
+  </div>
+
+  <div class="trace" id="raceTrace"></div>
+  <div class="desc" id="raceDesc"><span class="chip">提示</span><span>点「下一步」，一步一步看 counter 怎么被覆盖。</span></div>
+
+  <div class="note" id="raceStatNote" style="display:none"></div>
+</section>
+
+<!-- ============ 3 ============ -->
+<section class="card" id="s3">
+  <h2><span class="no">3</span>条件变量：为什么 wait 要配谓词</h2>
+  <p class="sub">
+    队列空的时候，消费者不该疯狂查询（那是忙等，烧 CPU），而是<b>睡过去</b>，等生产者叫醒它。
+    但醒来不等于有数据——这叫<b>虚假唤醒</b>。两栏对比，看 <code>if</code> 和 <code>while</code> 的差别。
+  </p>
+
+  <div class="ctl">
+    <button class="btn" id="cvSpurious">⚡ 制造一次虚假唤醒</button>
+    <button class="btn primary" id="cvNotify">放入一条数据 + notify_one</button>
+    <button class="btn" id="cvReset">⟲ 重置</button>
+  </div>
+
+  <div class="cvGrid">
+    <div class="cvPanel">
+      <h4>❌ 写法 A：<code>if (queue.empty()) wait();</code></h4>
+      <div class="cvState" id="cvIfState"></div>
+      <div class="cvQueue" id="cvIfQueue"></div>
+    </div>
+    <div class="cvPanel">
+      <h4>✅ 写法 B：<code>wait(lock, [&]{ return !queue.empty(); })</code></h4>
+      <div class="cvState" id="cvWhileState"></div>
+      <div class="cvQueue" id="cvWhileQueue"></div>
+    </div>
+  </div>
+
+  <div class="note blue">
+    <b>wait 内部干了四件事，这是理解全部的关键：</b><br>
+    ① 释放锁 → ② 睡进等待队列 → ③ 被唤醒后<b>重新抢锁</b> → ④ <b>再检查一次条件</b>。<br>
+    第 ④ 步就是谓词存在的理由。少了它，醒来就干活，拿到的是空气。
+  </div>
+</section>
+
+<!-- ============ 4 ============ -->
+<section class="card" id="s4">
+  <h2><span class="no">4</span>逐行卡片：这句话在干什么、删了会怎样</h2>
+  <p class="sub">卡住的时候回来查这张表。每一行都对应你文件里的真实代码。</p>
+
+  <table class="tbl">
+    <tr>
+      <th style="width:31%">代码</th>
+      <th style="width:36%">它在说什么（人话）</th>
+      <th>删掉 / 改错会怎样</th>
+    </tr>
+    <tr>
+      <td><code>std::unique_lock&lt;std::mutex&gt; lock(mutex_);</code></td>
+      <td>进门先锁门。用的是 <b>unique_lock</b>，因为它能中途开锁（wait 需要）。</td>
+      <td>换成 <code>lock_guard</code> 直接<b>编译不过</b>——它没有 unlock 接口。</td>
+    </tr>
+    <tr>
+      <td><code>not_full_.wait(lock, [this]{ return closed_ || queue_.size() &lt; capacity_; });</code></td>
+      <td>队列满了就在这睡，直到有空位或者队列被关闭。谓词 = 醒来的复查条件。</td>
+      <td>去掉谓词：虚假唤醒后直接 push，可能<b>超出容量</b>。</td>
+    </tr>
+    <tr>
+      <td><code>queue_.push_back(std::move(value));</code></td>
+      <td>真正入队。<code>std::move</code> 把参数资源搬进来，不拷贝。</td>
+      <td>去掉 move 也能跑，但大对象会多一次拷贝。</td>
+    </tr>
+    <tr>
+      <td><code>not_empty_.notify_one();</code></td>
+      <td>拍醒<b>一个</b>正在等数据的消费者。</td>
+      <td>删掉：数据进了队列但没人取，消费者一直睡到超时或关闭。</td>
+    </tr>
+    <tr>
+      <td><code>if (queue_.empty()) return std::nullopt;</code></td>
+      <td>能走到这说明已关闭且取空，告诉消费者"没有更多了，你可以退出了"。</td>
+      <td>删掉：消费者会去 <code>front()</code> 一个空队列，<b>未定义行为</b>。</td>
+    </tr>
+    <tr>
+      <td><code>not_full_.notify_one();</code>（在 Pop 里）</td>
+      <td>取走一条后腾出位置，拍醒一个在等空位的生产者。</td>
+      <td>删掉：队列永远不会满→空，生产者可能一直睡着，吞吐掉一半。</td>
+    </tr>
+    <tr>
+      <td><code>{ std::lock_guard&lt;std::mutex&gt; lock(mutex_); closed_ = true; }</code></td>
+      <td>Close 里先把标志置位，<b>出作用域就解锁</b>，然后才 notify。</td>
+      <td>把 notify 写在锁里面：被唤醒的线程要等锁释放才能跑，白绕一圈。</td>
+    </tr>
+    <tr>
+      <td><code>not_empty_.notify_all();</code>（在 Close 里）</td>
+      <td>关闭是<b>全局事件</b>，必须叫醒所有人。</td>
+      <td>改成 <code>notify_one</code>：只醒一个，其余消费者<b>永远睡下去</b>，程序退不出。</td>
+    </tr>
+  </table>
+
+  <div class="note">
+    <b>面试高频追问：</b>"为什么用两个条件变量而不是一个？" —— 因为等的事情不同（等空位 vs 等数据）。
+    合成一个的话，<code>notify_one</code> 可能叫醒一个"根本等错了"的线程，白白空转，甚至饿死。
+  </div>
+</section>
+
+<!-- ============ 5 ============ -->
+<section class="card" id="s5">
+  <h2><span class="no">5</span>故障对照：症状 → 原因 → 怎么查</h2>
+  <p class="sub">这几条你以后一定会遇到。左边是现象，别猜，照表查。</p>
+
+  <table class="tbl">
+    <tr><th style="width:26%">症状</th><th style="width:34%">真实原因</th><th>定位方法</th></tr>
+    <tr>
+      <td>程序跑完不退出，CPU 几乎 0%</td>
+      <td>消费者阻塞在 <code>wait</code> 上，没人 <code>Close()</code></td>
+      <td><code>ps -T -p &lt;pid&gt;</code> 看线程状态全是 <code>S</code>；<code>gdb -p &lt;pid&gt;</code> 后 <code>thread apply all bt</code></td>
+    </tr>
+    <tr>
+      <td>结果偶尔对、偶尔错</td>
+      <td>数据竞争，多个线程无锁读写同一变量</td>
+      <td>加 <code>-fsanitize=thread</code> 编译（TSan），它会直接指出两个冲突的访问</td>
+    </tr>
+    <tr>
+      <td>每次结果都少一点</td>
+      <td>非原子的 <code>counter++</code> 丢更新</td>
+      <td>换成 <code>std::atomic</code> 或加锁，对比结果</td>
+    </tr>
+    <tr>
+      <td>编译报 <code>no matching function for call to wait</code></td>
+      <td><code>wait</code> 要求 <code>unique_lock</code>，你给了 <code>lock_guard</code></td>
+      <td>看那行 <code>lock_guard</code>，换成 <code>unique_lock</code></td>
+    </tr>
+    <tr>
+      <td>程序越跑内存越大</td>
+      <td>队列没容量上限，生产快于消费</td>
+      <td>给队列加 <code>capacity</code>，让生产者阻塞</td>
+    </tr>
+    <tr>
+      <td><code>undefined reference to pthread_create</code></td>
+      <td>没链线程库</td>
+      <td>CMake 里 <code>find_package(Threads)</code> + <code>Threads::Threads</code></td>
+    </tr>
+  </table>
+</section>
+
+<!-- ============ 6 ============ -->
+<section class="card" id="s6">
+  <h2><span class="no">6</span>自检：勾完 + 答对，才算看懂</h2>
+  <p class="sub">勾选会存在浏览器里，下次打开还在。答错的题下面会解释。</p>
+
+  <h3 style="margin-top:6px">读代码自检清单</h3>
+  <div class="checkList" id="checkList"></div>
+  <p class="muted" style="font-size:12.5px;margin-top:8px">已完成 <span class="score" id="chkScore">0 / 0</span></p>
+
+  <h3>四道判断题</h3>
+  <div id="quiz"></div>
+</section>
+
+</main>
+
+<footer>
+  单文件、离线可用 · 直接用浏览器打开即可 · 配套代码在 <code>Cpp-Backend-Learning</code> 仓库
+</footer>
+
+<script>
+"use strict";
+
+/* ================= 工具 ================= */
+function $(id){ return document.getElementById(id); }
+function esc(s){
+  return String(s).replace(/[&<>"]/g, function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];
+  });
+}
+function clamp(v, lo, hi){ return Math.max(lo, Math.min(hi, v)); }
+
+/* ================= 1. 舞台 ================= */
+var ST = null;
+var timer = null;
+var SPEED = 560;
+
+function makeStage(){
+  var cap  = clamp(parseInt($('capIn').value, 10) || 6, 2, 10);
+  var np   = clamp(parseInt($('prodIn').value, 10) || 3, 1, 5);
+  var nc   = clamp(parseInt($('consIn').value, 10) || 3, 1, 5);
+  var per  = 8;
+  var prods = [], cons = [], i;
+  for (i = 0; i < np; i++) prods.push({name:'P' + (i + 1), sent:0, blocked:false, done:false});
+  for (i = 0; i < nc; i++) cons.push({name:'C' + (i + 1), got:0, blocked:false, busy:false, done:false});
+  return {
+    cap:cap, per:per, queue:[], prods:prods, cons:cons, closed:false,
+    tick:0, total:np * per, produced:0, consumed:0,
+    status:'idle', playing:false
+  };
+}
+
+function stageReset(){
+  stageStop();
+  ST = makeStage();
+  $('capLbl').textContent = ST.cap;
+  stageRender();
+}
+
+function stageStop(){
+  if (timer){ clearInterval(timer); timer = null; }
+  if (ST) ST.playing = false;
+  $('btnPlay').textContent = '▶ 播放';
+}
+
+function stagePlay(){
+  if (!ST) stageReset();
+  if (ST.status === 'done'){ stageReset(); }
+  if (ST.playing){ stageStop(); return; }
+  if (ST.status === 'hung'){
+    // 卡住了还播没意义，提示用户点 Close
+    stageRender();
+    return;
+  }
+  ST.playing = true;
+  $('btnPlay').textContent = '⏸ 暂停';
+  timer = setInterval(function(){
+    if (!ST || !ST.playing) return;
+    stageStep();
+    if (ST.status === 'done'){ stageStop(); }
+  }, SPEED);
+}
+
+function stageStep(){
+  var S = ST, i, p, c;
+  if (!S || S.status === 'done') return;
+  if (S.status === 'hung'){
+    // 只有 Close 能让它继续
+    return;
+  }
+
+  S.tick++;
+
+  for (i = 0; i < S.prods.length; i++){
+    p = S.prods[i];
+    if (p.done){ p.blocked = false; continue; }
+    if (S.queue.length < S.cap){
+      p.sent++;
+      S.produced++;
+      S.queue.push(p.sent);
+      p.blocked = false;
+      if (p.sent >= S.per) p.done = true;
+    } else {
+      p.blocked = true;
+    }
+  }
+
+  for (i = 0; i < S.cons.length; i++){
+    c = S.cons[i];
+    if (c.done) continue;
+    if (c.busy){ c.busy = false; c.blocked = false; continue; }
+    if (S.queue.length > 0){
+      S.queue.shift();
+      c.got++;
+      S.consumed++;
+      c.busy = true;
+      c.blocked = false;
+    } else if (S.closed){
+      c.done = true;
+      c.blocked = false;
+    } else {
+      c.blocked = true;
+    }
+  }
+
+  stageClassify();
+  stageRender();
+}
+
+function stageClassify(){
+  var S = ST;
+  var allP = true, allC = true, i;
+  for (i = 0; i < S.prods.length; i++) if (!S.prods[i].done) allP = false;
+  for (i = 0; i < S.cons.length; i++) if (!S.cons[i].done) allC = false;
+
+  if (allP && allC){ S.status = 'done'; return; }
+  if (allP && !S.closed && S.queue.length === 0){
+    // 生产者已经全干完、队列也空了 —— 这个局面已经不可逆。
+    // 还在"处理中"的消费者跑完手上这一条之后也只能回到 Pop() 上睡，
+    // 所以这里直接把它们结算成"阻塞"，别让卡片显示成"处理中"误导人。
+    for (i = 0; i < S.cons.length; i++){
+      S.cons[i].busy = false;
+      if (!S.cons[i].done) S.cons[i].blocked = true;
+    }
+    S.status = 'hung';
+    stageStop();          // 卡住了就别再空转定时器
+    stageRender();        // 让横幅立刻变红
+    return;
+  }
+  S.status = 'run';
+}
+
+function stageRender(){
+  var S = ST;
+  if (!S) return;
+  var i, h, p, c, cls, txt;
+
+  h = '';
+  for (i = 0; i < S.cap; i++){
+    var full = i < S.queue.length;
+    h += '<div class="slot' + (full ? ' full' : '') + '">' + (full ? S.queue[i] : '·') + '</div>';
+  }
+  $('qRow').innerHTML = h;
+  $('qRow').className = 'qrow' + (S.queue.length >= S.cap ? ' full' : '');
+
+  h = '';
+  for (i = 0; i < S.prods.length; i++){
+    p = S.prods[i]; cls = 'thread'; txt = '生产';
+    if (S.tick === 0){ txt = '待命'; }
+    else if (p.done){ cls += ' done'; txt = '已完成'; }
+    else if (p.blocked){ cls += ' blocked'; txt = '等空位（阻塞）'; }
+    h += '<div class="' + cls + '"><b>' + p.name + '</b><span>' + txt +
+         '</span><i>' + p.sent + '/' + S.per + '</i></div>';
+  }
+  $('prodRow').innerHTML = h;
+
+  h = '';
+  for (i = 0; i < S.cons.length; i++){
+    c = S.cons[i]; cls = 'thread'; txt = '等数据';
+    if (S.tick === 0){ txt = '待命'; }
+    else if (c.done){ cls += ' done'; txt = '已退出'; }
+    else if (c.busy){ cls += ' busy'; txt = '处理中'; }
+    else if (c.blocked){ cls += ' blocked'; txt = '等数据（阻塞）'; }
+    h += '<div class="' + cls + '"><b>' + c.name + '</b><span>' + txt +
+         '</span><i>收 ' + c.got + '</i></div>';
+  }
+  $('consRow').innerHTML = h;
+
+  $('stProduced').textContent = S.produced + ' / ' + S.total;
+  $('stConsumed').textContent = S.consumed;
+  $('stQueue').textContent    = S.queue.length + ' / ' + S.cap;
+  $('stTick').textContent     = S.tick;
+
+  var b = $('banner'), t = '', bc = 'banner';
+  if (S.status === 'idle'){
+    t = '点「播放」或「单步」开始。生产者往队列里放，消费者从队列里取。';
+  } else if (S.status === 'hung'){
+    bc += ' bad';
+    t = '⛔ 永久阻塞：生产者全干完了，但队列没关闭，' + S.cons.length +
+        ' 个消费者全卡在 Pop() 的 wait 上。程序不会自己退出 —— 这就是昨天你按 Ctrl+C 的那一次。现在点「队列 Close()」看它怎么活过来。';
+  } else if (S.status === 'done'){
+    bc += ' ok';
+    t = '✅ 全部线程正常退出：生产 ' + S.produced + ' 条，消费 ' + S.consumed +
+        ' 条，队列已空，消费者收到 nullopt 后各自返回。';
+  } else {
+    t = '运行中… 第 ' + S.tick + ' 轮。';
+  }
+  $('banner').className = bc;
+  $('banner').textContent = t;
+}
+
+function stageClose(){
+  if (!ST) stageReset();
+  ST.closed = true;
+  if (ST.status === 'hung') ST.status = 'run';
+  if (!ST.playing){
+    stageStep();
+  } else {
+    stageRender();
+  }
+}
+
+/* ================= 2. 数据竞争 ================= */
+var RACE = { mode:'nolock', cursor:-1 };
+
+var TRACE_NOLOCK = [
+  {who:'T1', act:'读 0',   val:0, note:'T1 读到 counter = 0'},
+  {who:'T2', act:'读 0',   val:0, note:'T2 也读到 0 —— 关键：T1 还没写回'},
+  {who:'T1', act:'写 1',   val:1, note:'T1 写回 1（它以为自己完成了 +1）'},
+  {who:'T2', act:'写 1',   val:1, note:'T2 写回 1 —— 把 T1 的结果覆盖掉了，一次加法消失'}
+];
+
+var TRACE_LOCK = [
+  {who:'T1', act:'加锁',   val:0, note:'T1 拿到锁，T2 只能在外面等'},
+  {who:'T1', act:'读 0',   val:0, note:'T1 读到 counter = 0'},
+  {who:'T1', act:'写 1',   val:1, note:'T1 写回 1'},
+  {who:'T1', act:'解锁',   val:1, note:'T1 解锁，T2 终于能进来'},
+  {who:'T2', act:'加锁',   val:1, note:'T2 拿到锁'},
+  {who:'T2', act:'读 1',   val:1, note:'T2 读到的是 1 —— 它看见了 T1 的结果'},
+  {who:'T2', act:'写 2',   val:2, note:'T2 写回 2，这次没丢'},
+  {who:'T2', act:'解锁',   val:2, note:'两次加法都在，结果正确'}
+];
+
+function raceTrace(){
+  return RACE.mode === 'nolock' ? TRACE_NOLOCK : TRACE_LOCK;
+}
+
+function raceRender(){
+  var tr = raceTrace(), i, h;
+  var cur = RACE.cursor < 0 ? null : tr[RACE.cursor];
+
+  if (cur){
+    $('raceVal').textContent = cur.val;
+  } else {
+    $('raceVal').textContent = 0;
+  }
+
+  var expect = RACE.mode === 'nolock' ? 2 : 2;
+  $('raceExpect').textContent = expect;
+
+  var done = RACE.cursor >= tr.length - 1;
+  var lost = (RACE.mode === 'nolock' && done) ? 1 : 0;
+  $('raceLost').textContent = lost;
+  $('raceLostBox').className = 'counter' + (lost ? ' bad' : '');
+  $('raceLostBox').style.background = lost ? 'var(--badbg)' : '';
+  $('raceLostBox').style.borderColor = lost ? 'var(--badline)' : '';
+
+  var actor = cur ? cur.who : '';
+  var idleTxt = RACE.mode === 'lock' ? '等锁/空闲' : '空闲';
+  $('laneT1').className = 'lane' + (actor === 'T1' ? ' on' : '');
+  $('laneT2').className = 'lane' + (actor === 'T2' ? ' on' : '');
+  $('t1txt').textContent = (actor === 'T1' && cur) ? cur.act : (RACE.cursor >= 0 ? idleTxt : '等待');
+  $('t2txt').textContent = (actor === 'T2' && cur) ? cur.act : (RACE.cursor >= 0 ? idleTxt : '等待');
+
+  h = '';
+  for (i = 0; i < tr.length; i++){
+    var cls = 'tr' + (i === RACE.cursor ? ' cur' : (i > RACE.cursor ? ' future' : ''));
+    h += '<div class="' + cls + '"><span class="n">' + (i + 1) + '</span>' +
+         '<span class="who">' + tr[i].who + '</span><span>' + esc(tr[i].note) + '</span></div>';
+  }
+  $('raceTrace').innerHTML = h;
+
+  var d = $('raceDesc');
+  if (!cur){
+    d.innerHTML = '<span class="chip">提示</span><span>点「下一步」，一步一步看 counter 怎么被覆盖。</span>';
+  } else if (RACE.mode === 'nolock' && done){
+    d.innerHTML = '<span class="chip bad">完了</span><span>两个线程各 +1，结果却是 <b>1</b> 而不是 2 —— 丢了一次更新。这就是数据竞争。</span>';
+  } else if (RACE.mode === 'lock' && done){
+    d.innerHTML = '<span class="chip ok">正确</span><span>结果 <b>2</b>。锁没有让加法变快，它让加法变<b>对</b>。</span>';
+  } else {
+    d.innerHTML = '<span class="chip">第 ' + (RACE.cursor + 1) + ' 步</span><span>' + esc(cur.note) + '</span>';
+  }
+}
+
+function raceNext(){
+  var tr = raceTrace();
+  RACE.cursor = Math.min(RACE.cursor + 1, tr.length - 1);
+  raceRender();
+}
+
+function raceSim(n){
+  var counter = 0;
+  var t = [{i:0, ph:0, r:0}, {i:0, ph:0, r:0}];
+  var guard = 0;
+  while ((t[0].i < n || t[1].i < n) && guard++ < 40 * n){
+    var k = Math.random() < 0.5 ? 0 : 1;
+    var th = t[k];
+    if (th.i >= n){ k = 1 - k; th = t[k]; if (th.i >= n) break; }
+    if (th.ph === 0){ th.r = counter; th.ph = 1; }
+    else if (th.ph === 1){ th.r = th.r + 1; th.ph = 2; }
+    else { counter = th.r; th.ph = 0; th.i++; }
+  }
+  return counter;
+}
+
+function raceStat(){
+  var n = 10000, expect = 2 * n, runs = [], i, worst = expect, best = expect, sum = 0;
+  for (i = 0; i < 5; i++){
+    var v = raceSim(n);
+    runs.push(v);
+    if (v < worst) worst = v;
+    if (v > best) best = v;
+    sum += v;
+  }
+  var avg = Math.round(sum / runs.length);
+  var box = $('raceStatNote');
+  box.style.display = '';
+  box.innerHTML =
+    '<b>两个线程各做 ' + n + ' 次 +1，理论结果 ' + expect + '。</b><br>' +
+    '跑了 5 次，实际结果：<code>' + runs.join(' / ') + '</code><br>' +
+    '最好一次 <b>' + best + '</b>，最差一次 <b>' + worst + '</b>，平均 <b>' + avg + '</b>。' +
+    '平均丢了 <b style="color:var(--bad)">' + (expect - avg) + '</b> 次更新。<br>' +
+    '<span class="muted">丢多少取决于调度时序，所以每次都不一样 —— 这种"偶尔错"的 bug 最难复现。加锁后永远是 ' + expect + '。</span>';
+}
+
+/* ================= 3. 条件变量 ================= */
+var CV = {
+  ifState:'waiting',    // waiting | crashed | got
+  whileState:'waiting', // waiting | got
+  qIf:0,                // 两栏各用各的队列，互不干扰
+  qWhile:0
+};
+
+function cvRender(){
+  var s, q;
+
+  /* if 版 */
+  s = $('cvIfState');
+  if (CV.ifState === 'waiting'){
+    s.className = 'cvState';
+    s.innerHTML = '<span class="dot sleep"></span>消费者在 <code>wait()</code> 上睡着；醒来<b>不复查</b>，直接去取';
+  } else if (CV.ifState === 'crashed'){
+    s.className = 'cvState bad';
+    s.innerHTML = '<span class="dot dead"></span><b>被虚假唤醒 → 没检查 → 直接去取 → 队列是空的</b><br>' +
+                  '取到的是 <code>std::nullopt</code> / 空指针，后面的代码全飞了 —— 这就是那个"偶尔崩一次"的来源。';
+  } else {
+    s.className = 'cvState ok';
+    s.innerHTML = '<span class="dot run"></span>醒来，恰好真有数据 → 取走 1 条，正常返回。<b>这次是运气好。</b>';
+  }
+  q = $('cvIfQueue');
+  q.innerHTML = '这栏的队列：' + (CV.qIf > 0 ? '<b>' + CV.qIf + ' 条数据</b>' : '空');
+
+  /* while 版 */
+  s = $('cvWhileState');
+  if (CV.whileState === 'waiting'){
+    s.className = 'cvState warn';
+    s.innerHTML = '<span class="dot sleep"></span>消费者在 <code>wait(lock, 谓词)</code> 上睡着；醒来<b>先复查</b>谓词';
+  } else {
+    s.className = 'cvState ok';
+    s.innerHTML = '<span class="dot run"></span>醒来 → 复查发现真有数据 → 取走 1 条，正常返回。';
+  }
+  q = $('cvWhileQueue');
+  q.innerHTML = '这栏的队列：' + (CV.qWhile > 0 ? '<b>' + CV.qWhile + ' 条数据</b>' : '空');
+}
+
+function cvSpurious(){
+  CV.ifState = 'crashed';
+  CV.whileState = 'waiting';
+  cvRender();
+}
+
+function cvNotify(){
+  CV.qIf = 1;
+  CV.qWhile = 1;
+  if (CV.ifState !== 'crashed') CV.ifState = 'got';
+  CV.whileState = 'got';
+  CV.qIf = 0;
+  CV.qWhile = 0;
+  cvRender();
+}
+
+function cvReset(){
+  CV.ifState = 'waiting';
+  CV.whileState = 'waiting';
+  CV.qIf = 0;
+  CV.qWhile = 0;
+  cvRender();
+}
+
+/* ================= 6. 自检 ================= */
+var CHECKS = [
+  ['c1', '我能说出 BlockingQueue 里那把锁保护的是哪两个成员'],
+  ['c2', '我知道为什么 wait 必须配 unique_lock 而不是 lock_guard'],
+  ['c3', '我知道谓词是用来防"虚假唤醒"的，不是装饰'],
+  ['c4', '我知道生产者跑完后不 Close() 程序就不会退出'],
+  ['c5', '我知道 Close 里为什么必须用 notify_all 而不是 notify_one'],
+  ['c6', '我知道队列为什么要设容量上限（背压）'],
+  ['c7', '我能用 ps -T 看到卡住时线程状态是 S'],
+  ['c8', '我知道 counter++ 不是原子操作，会丢更新']
+];
+
+var QUIZ = [
+  {
+    q: '消费者的 wait 为什么必须用 std::unique_lock，不能用 std::lock_guard？',
+    opts: ['因为 unique_lock 更快', '因为 wait 要在睡眠时释放锁、醒来后重新加锁，lock_guard 没有这个能力', '因为 lock_guard 不能锁 mutex', '习惯写法而已，两者都行'],
+    a: 1,
+    exp: 'wait 内部会先 unlock 再睡，被唤醒后 lock 回来。这个"中途开锁"的动作只有 unique_lock 支持，lock_guard 只能在整个作用域里一直持有。'
+  },
+  {
+    q: '生产者全部结束后忘了调用 Close()，会发生什么？',
+    opts: ['程序自动退出', '消费者抛异常', '消费者永远阻塞在 wait 上，进程不退出、CPU 接近 0%', '队列里的数据丢失'],
+    a: 2,
+    exp: '这就是你昨天用 Ctrl+C 杀掉的那个现象。消费者等的是"有数据或已关闭"，两件事都不会再发生，所以永久阻塞。'
+  },
+  {
+    q: 'Close() 里为什么必须用 notify_all()？',
+    opts: ['因为 notify_one 在 C++17 里被废弃了', '因为关闭是全局事件，只叫醒一个的话其余消费者会永远睡下去', '因为 notify_all 性能更好', '其实用 notify_one 也行'],
+    a: 1,
+    exp: 'notify_one 只叫一个，而此刻可能有 4 个消费者都在睡。它醒来发现队列关了、退出，剩下 3 个继续睡——join() 永远等不到，程序挂死。'
+  },
+  {
+    q: '队列为什么要设容量上限（capacity）？',
+    opts: ['为了省内存，容量越小越好', 'C++ 标准要求 queue 必须有界', '为了背压：生产快于消费时让生产者阻塞，而不是把内存吃光', '为了让代码更复杂，方便面试'],
+    a: 2,
+    exp: '无界队列在生产者远快于消费者时会把内存打爆，这是线上事故的常见来源。有界 + 阻塞 = 天然的流量控制。'
+  }
+];
+
+function loadChecks(){
+  var raw = null;
+  try { raw = localStorage.getItem('cppcc-chk'); } catch (e) { raw = null; }
+  if (!raw) return {};
+  try { return JSON.parse(raw) || {}; } catch (e) { return {}; }
+}
+function saveChecks(obj){
+  try { localStorage.setItem('cppcc-chk', JSON.stringify(obj)); } catch (e) {}
+}
+function renderChecks(){
+  var saved = loadChecks(), h = '', i, d;
+  for (i = 0; i < CHECKS.length; i++){
+    d = saved[CHECKS[i][0]] ? ' done' : '';
+    h += '<label class="chk' + d + '"><input type="checkbox" data-k="' + CHECKS[i][0] + '"' +
+         (saved[CHECKS[i][0]] ? ' checked' : '') + '><span>' + esc(CHECKS[i][1]) + '</span></label>';
+  }
+  $('checkList').innerHTML = h;
+  var n = 0;
+  for (i = 0; i < CHECKS.length; i++) if (saved[CHECKS[i][0]]) n++;
+  $('chkScore').textContent = n + ' / ' + CHECKS.length;
+}
+
+function renderQuiz(){
+  var h = '', i, j;
+  for (i = 0; i < QUIZ.length; i++){
+    h += '<div class="qa" data-i="' + i + '"><p class="qt">' + (i + 1) + '. ' + esc(QUIZ[i].q) + '</p>';
+    for (j = 0; j < QUIZ[i].opts.length; j++){
+      h += '<button class="opt" data-k="' + j + '">' + String.fromCharCode(65 + j) + '. ' +
+           esc(QUIZ[i].opts[j]) + '</button>';
+    }
+    h += '<div class="qexp">' + esc(QUIZ[i].exp) + '</div></div>';
+  }
+  $('quiz').innerHTML = h;
+}
+
+/* ================= 事件绑定 ================= */
+function bind(){
+  /* 舞台 */
+  $('btnPlay').addEventListener('click', stagePlay);
+  $('btnStep').addEventListener('click', function(){
+    stageStop();
+    if (!ST || ST.status === 'done') stageReset();
+    stageStep();
+  });
+  $('btnClose').addEventListener('click', stageClose);
+  $('btnReset').addEventListener('click', stageReset);
+  $('capIn').addEventListener('change', stageReset);
+  $('prodIn').addEventListener('change', stageReset);
+  $('consIn').addEventListener('change', stageReset);
+  $('speed').addEventListener('change', function(){
+    SPEED = parseInt(this.value, 10) || 560;
+    if (ST && ST.playing){ stageStop(); stagePlay(); }
+  });
+
+  /* 竞争 */
+  $('raceSeg').addEventListener('click', function(e){
+    var b = e.target.closest('button');
+    if (!b) return;
+    RACE.mode = b.dataset.m;
+    RACE.cursor = -1;
+    var all = this.querySelectorAll('button');
+    for (var i = 0; i < all.length; i++) all[i].classList.toggle('on', all[i] === b);
+    raceRender();
+  });
+  $('raceStep').addEventListener('click', raceNext);
+  $('raceReset').addEventListener('click', function(){ RACE.cursor = -1; raceRender(); });
+  $('raceStat').addEventListener('click', raceStat);
+
+  /* 条件变量 */
+  $('cvSpurious').addEventListener('click', cvSpurious);
+  $('cvNotify').addEventListener('click', cvNotify);
+  $('cvReset').addEventListener('click', cvReset);
+
+  /* 自检勾选 */
+  $('checkList').addEventListener('change', function(e){
+    var cb = e.target;
+    if (!cb.dataset.k) return;
+    var saved = loadChecks();
+    if (cb.checked) saved[cb.dataset.k] = 1; else delete saved[cb.dataset.k];
+    saveChecks(saved);
+    cb.closest('.chk').classList.toggle('done', cb.checked);
+    var n = 0;
+    for (var k in saved) if (saved[k]) n++;
+    $('chkScore').textContent = n + ' / ' + CHECKS.length;
+  });
+
+  /* 测验 */
+  $('quiz').addEventListener('click', function(e){
+    var b = e.target.closest('.opt');
+    if (!b || b.disabled) return;
+    var wrap = b.closest('.qa');
+    var idx = parseInt(wrap.dataset.i, 10);
+    var right = QUIZ[idx].a;
+    var opts = wrap.querySelectorAll('.opt');
+    for (var i = 0; i < opts.length; i++){
+      opts[i].disabled = true;
+      if (i === right) opts[i].classList.add('right');
+      else if (opts[i] === b) opts[i].classList.add('wrong');
+    }
+    wrap.querySelector('.qexp').classList.add('show');
+  });
+
+  /* 键盘：空格播放暂停，→ 单步 */
+  document.addEventListener('keydown', function(e){
+    var tag = e.target.tagName;
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'BUTTON' || tag === 'TEXTAREA') return;
+    if (e.code === 'Space'){ e.preventDefault(); stagePlay(); }
+    if (e.code === 'ArrowRight'){ e.preventDefault(); stageStep(); }
+  });
+}
+
+/* ================= 启动 ================= */
+bind();
+stageReset();
+RACE.cursor = -1;
+raceRender();
+cvReset();
+renderChecks();
+renderQuiz();
+</script>
+<!-- 独立演示页的返回入口：相对路径，不依赖部署前缀 -->
+<a href="../projects/cpp-thread-pool/"
+   style="position:fixed;right:16px;bottom:16px;z-index:9999;display:inline-flex;align-items:center;gap:6px;
+          padding:9px 15px;border-radius:999px;background:#4f46e5;color:#fff;
+          font:600 13px/1 system-ui,-apple-system,'Segoe UI','Microsoft YaHei',sans-serif;
+          text-decoration:none;box-shadow:0 4px 14px rgba(79,70,229,.35)">← 返回项目介绍</a>
+</body>
+</html>
