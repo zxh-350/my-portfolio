@@ -87,6 +87,70 @@ const limits = [
       少加一把锁，结果是「偶尔少算几次」；忘了关闭队列，结果是「程序跑完不退出、CPU 却接近 0%」。
       这类问题靠读语法教程学不会，必须自己写一遍、故意改坏一次、再从现象倒推原因。
     </p>
+    <p class="mt-3 text-sm leading-relaxed text-slate-400">
+      选它作为练手项目，还有三个理由：
+      <b class="text-slate-300">它足够小又足够完整</b>（一百多行覆盖锁、条件变量、生命周期、异常安全、性能度量）；
+      <b class="text-slate-300">它可被客观验证</b>（测试、TSan、Benchmark 都有明确标准，不是「我觉得对」）；
+      <b class="text-slate-300">它经得起追问</b>（为什么两个条件变量、关闭为什么用 notify_all，都能讲出原因）。
+    </p>
+  </section>
+
+  <section class="mt-8">
+    <h2 class="text-base font-semibold text-slate-100">它解决什么问题</h2>
+    <p class="mt-2 text-sm leading-relaxed text-slate-400">
+      这四个问题都是并发程序里最典型的坑，也是这个组件存在的理由：
+    </p>
+    <div class="mt-3 overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="border-b border-ink-800 text-left text-xs text-slate-500">
+            <th class="py-2 pr-4 font-normal">问题</th>
+            <th class="py-2 font-normal">这个组件怎么解决</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr class="border-b border-ink-800/60">
+            <td class="py-2.5 pr-4 text-slate-300">线程创建销毁太贵</td>
+            <td class="py-2.5 text-slate-400">
+              线程创建要走 <code class="font-mono text-xs text-slate-300">clone</code> 系统调用、分配栈，代价几十微秒。
+              任务多时创建开销比任务本身还大 ——
+              <b class="text-slate-300">线程复用</b>，让线程一直活着只取任务。
+            </td>
+          </tr>
+          <tr class="border-b border-ink-800/60">
+            <td class="py-2.5 pr-4 text-slate-300">生产与消费速度不匹配</td>
+            <td class="py-2.5 text-slate-400">
+              产出任务的一方和处理任务的一方用<b class="text-slate-300">队列解耦</b>，两边互不等待。
+            </td>
+          </tr>
+          <tr class="border-b border-ink-800/60">
+            <td class="py-2.5 pr-4 text-slate-300">生产过快把内存吃光</td>
+            <td class="py-2.5 text-slate-400">
+              有界容量 + <b class="text-slate-300">背压</b>：队列满时让生产者阻塞，而不是让内存无限增长。
+              无界队列是线上事故的常见来源。
+            </td>
+          </tr>
+          <tr class="border-b border-ink-800/60">
+            <td class="py-2.5 pr-4 text-slate-300">程序跑完不退出</td>
+            <td class="py-2.5 text-slate-400">
+              <b class="text-slate-300">关闭语义</b>：唤醒全部等待线程，并把队列里剩余任务跑完，
+              既不丢任务也不卡死。
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="mt-3 text-sm leading-relaxed text-slate-400">
+      真实场景里它就藏在这些地方：<b class="text-slate-300">Web 服务器</b>的 IO 线程只负责收请求、
+      业务线程池负责处理（一个慢请求不会堵住所有连接）；<b class="text-slate-300">异步日志</b>业务线程只往队列写、
+      后台线程落盘；<b class="text-slate-300">批量计算</b>把大任务切块分发到多核。
+      凡是「有人产出任务、有人处理任务、两边速度不一样」的地方，底层都是这一个形状。
+    </p>
+    <p class="mt-3 text-sm leading-relaxed text-slate-500">
+      说明：这是一个<b class="text-slate-400">教学导向的基础组件</b>，不是生产级库。
+      真实项目里会直接用成熟实现，因为还要考虑任务取消、超时、优先级、无锁优化。
+      知道「练手项目」和「生产代码」的边界在哪，比把它包装成生产级更有意义。
+    </p>
   </section>
 
   <section class="mt-8">
