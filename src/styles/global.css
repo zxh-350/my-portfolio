@@ -1,16 +1,97 @@
 @import "tailwindcss";
 
-/* 暗色简洁主题：只用一层深灰背景 + 一点渐变光晕，不加多余装饰 */
+/* ==========================================================================
+   三套可切换暗色审美主题（默认：linear 极客工具风）
+   1. linear : 深炭黑底 + 极淡工程点阵 + 细腻高光边框 + 冰蓝点缀
+   2. swiss  : 瑞士网格 / 编辑部风（高对比纯黑灰 + 锐利直角 + 极简线条）
+   3. warm   : 柔和暖暗 / 个人工作室风（深暖石板底 + 柔和琥珀金 + 温润圆角）
+   ========================================================================== */
+
 @theme {
-  --color-ink-950: #0b0f14;
-  --color-ink-900: #111721;
-  --color-ink-800: #1a2230;
-  --color-ink-700: #2a3546;
+  --color-ink-950: #090c10;
+  --color-ink-900: #10151d;
+  --color-ink-800: #1e2736;
+  --color-ink-700: #314056;
   --color-accent: #6ea8fe;
   --color-accent-soft: #9ec5ff;
-  --font-sans: ui-sans-serif, system-ui, "Segoe UI", "PingFang SC",
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC",
     "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
   --font-mono: ui-monospace, "Cascadia Code", "JetBrains Mono", Consolas, monospace;
+}
+
+:root,
+:root[data-theme="linear"] {
+  --color-ink-950: #090c10;
+  --color-ink-900: #10151d;
+  --color-ink-800: #1e2736;
+  --color-ink-700: #314056;
+  --color-accent: #6ea8fe;
+  --color-accent-soft: #9ec5ff;
+
+  --text-body: #d9e1ec;
+  --text-strong: #f3f6fb;
+  --surface-card: color-mix(in srgb, var(--color-ink-900) 72%, transparent);
+  --surface-card-hover: color-mix(in srgb, var(--color-ink-900) 95%, transparent);
+  --surface-subtle: color-mix(in srgb, var(--color-ink-900) 48%, transparent);
+  --card-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --card-shadow-hover: 0 10px 30px -12px rgba(0, 0, 0, 0.65),
+    0 0 0 1px color-mix(in srgb, var(--color-accent) 28%, transparent);
+  --radius-card: 0.875rem;
+  --radius-sm: 0.5rem;
+  --radius-pill: 9999px;
+  --status-dot: #34d399;
+  --btn-primary-bg: var(--color-accent);
+  --btn-primary-text: #06101f;
+  --btn-primary-hover: var(--color-accent-soft);
+}
+
+:root[data-theme="swiss"] {
+  --color-ink-950: #070708;
+  --color-ink-900: #101012;
+  --color-ink-800: #26262a;
+  --color-ink-700: #45454c;
+  --color-accent: #f4f4f5;
+  --color-accent-soft: #ffffff;
+
+  --text-body: #d4d4d8;
+  --text-strong: #ffffff;
+  --surface-card: #0c0c0e;
+  --surface-card-hover: #131316;
+  --surface-subtle: #0a0a0c;
+  --card-highlight: none;
+  --card-shadow-hover: 0 0 0 1px rgba(255, 255, 255, 0.45);
+  --radius-card: 0.125rem;
+  --radius-sm: 0.125rem;
+  --radius-pill: 0.125rem;
+  --status-dot: #f97316;
+  --btn-primary-bg: #f4f4f5;
+  --btn-primary-text: #09090b;
+  --btn-primary-hover: #ffffff;
+}
+
+:root[data-theme="warm"] {
+  --color-ink-950: #12100e;
+  --color-ink-900: #1b1814;
+  --color-ink-800: #2e2822;
+  --color-ink-700: #493f35;
+  --color-accent: #e5a567;
+  --color-accent-soft: #f5c99b;
+
+  --text-body: #dfd8cf;
+  --text-strong: #faf6f0;
+  --surface-card: color-mix(in srgb, var(--color-ink-900) 78%, transparent);
+  --surface-card-hover: color-mix(in srgb, var(--color-ink-900) 98%, transparent);
+  --surface-subtle: color-mix(in srgb, var(--color-ink-900) 50%, transparent);
+  --card-highlight: inset 0 1px 0 rgba(255, 234, 208, 0.07);
+  --card-shadow-hover: 0 12px 32px -14px rgba(0, 0, 0, 0.72),
+    0 0 0 1px color-mix(in srgb, var(--color-accent) 32%, transparent);
+  --radius-card: 1.125rem;
+  --radius-sm: 0.625rem;
+  --radius-pill: 9999px;
+  --status-dot: #e5a567;
+  --btn-primary-bg: var(--color-accent);
+  --btn-primary-text: #1c130b;
+  --btn-primary-hover: var(--color-accent-soft);
 }
 
 html {
@@ -19,27 +100,238 @@ html {
 
 body {
   background-color: var(--color-ink-950);
-  color: #d7dee8;
+  color: var(--text-body);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+  transition: background-color 220ms ease, color 220ms ease;
 }
 
-/* 顶部渐变光晕，够用即可 */
+/* 顶部光晕（Linear 冰蓝 / Warm 暖琥珀 / Swiss 极简无晕） */
 body::before {
   content: "";
   position: fixed;
-  inset: -20% 0 auto 0;
-  height: 60vh;
+  inset: -18% 0 auto 0;
+  height: 58vh;
   background: radial-gradient(
-    60% 60% at 50% 0%,
-    color-mix(in srgb, var(--color-accent) 14%, transparent),
-    transparent 70%
+    58% 58% at 50% 0%,
+    color-mix(in srgb, var(--color-accent) 16%, transparent),
+    transparent 72%
   );
   pointer-events: none;
-  z-index: -1;
+  z-index: -2;
+  transition: opacity 240ms ease, background 240ms ease;
 }
 
-/* 正文排版：Markdown 详情页直接生效，不装 typography 插件 */
+:root[data-theme="swiss"] body::before {
+  opacity: 0;
+}
+
+/* 顶部极淡质感底纹：Linear 点阵 / Swiss 细网格 / Warm 留白无网格 */
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto 0;
+  height: 520px;
+  pointer-events: none;
+  z-index: -1;
+  background-image: radial-gradient(rgba(158, 197, 255, 0.13) 1px, transparent 1px);
+  background-size: 24px 24px;
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.65), transparent 90%);
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.65), transparent 90%);
+}
+
+:root[data-theme="swiss"] body::after {
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  background-size: 48px 48px;
+  mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.8), transparent 95%);
+  -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.8), transparent 95%);
+}
+
+:root[data-theme="warm"] body::after {
+  background-image: none;
+}
+
+/* ==========================================================================
+   可复用视觉组件类（随主题自动切换圆角、高光、边框与动效）
+   ========================================================================== */
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.surface-card {
+  border-radius: var(--radius-card);
+  border: 1px solid var(--color-ink-800);
+  background: var(--surface-card);
+  box-shadow: var(--card-highlight);
+  transition:
+    border-color 180ms ease,
+    background-color 180ms ease,
+    transform 180ms ease,
+    box-shadow 180ms ease;
+}
+
+.featured-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-card);
+  border: 1px solid var(--color-ink-800);
+  background: var(--surface-card);
+  box-shadow: var(--card-highlight);
+  transition:
+    border-color 200ms ease,
+    background-color 200ms ease,
+    transform 200ms ease,
+    box-shadow 200ms ease;
+}
+
+.featured-card:hover {
+  border-color: var(--color-ink-700);
+  background: var(--surface-card-hover);
+  transform: translateY(-2px);
+  box-shadow: var(--card-shadow-hover);
+}
+
+:root[data-theme="swiss"] .featured-card:hover {
+  transform: none;
+}
+
+.metric-strip {
+  border-radius: var(--radius-sm);
+  border-left: 2px solid color-mix(in srgb, var(--color-accent) 65%, transparent);
+  background: var(--surface-subtle);
+  padding: 0.5rem 0.75rem;
+}
+
+.tag-pill {
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--radius-pill);
+  border: 1px solid color-mix(in srgb, var(--color-ink-800) 90%, transparent);
+  background: color-mix(in srgb, var(--color-ink-900) 85%, transparent);
+  padding: 0.15rem 0.55rem;
+  font-size: 11px;
+  line-height: 1.4;
+  color: #aeb9c9;
+}
+
+:root[data-theme="swiss"] .tag-pill {
+  font-family: var(--font-mono);
+  letter-spacing: 0.02em;
+  color: #d4d4d8;
+}
+
+:root[data-theme="warm"] .tag-pill {
+  color: #cbbba8;
+}
+
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-ink-800);
+  background: var(--surface-card);
+  padding: 0.25rem 0.7rem;
+  font-size: 12px;
+  color: var(--text-body);
+  box-shadow: var(--card-highlight);
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background-color: var(--status-dot);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--status-dot) 22%, transparent);
+}
+
+:root[data-theme="swiss"] .status-dot {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: var(--radius-sm);
+  background: var(--btn-primary-bg);
+  color: var(--btn-primary-text);
+  padding: 0.5rem 0.95rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  transition: background-color 160ms ease, transform 160ms ease;
+}
+
+.btn-primary:hover {
+  background: var(--btn-primary-hover);
+}
+
+.btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-ink-800);
+  background: var(--surface-card);
+  color: var(--text-strong);
+  padding: 0.5rem 0.9rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  box-shadow: var(--card-highlight);
+  transition: border-color 160ms ease, background-color 160ms ease, color 160ms ease;
+}
+
+.btn-secondary:hover {
+  border-color: var(--color-ink-700);
+  background: var(--surface-card-hover);
+  color: var(--color-accent-soft);
+}
+
+/* 主题切换器样式 */
+.theme-switcher {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-ink-800);
+  background: var(--surface-subtle);
+}
+
+.theme-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  border-radius: var(--radius-pill);
+  padding: 0.25rem 0.55rem;
+  font-size: 11px;
+  line-height: 1.2;
+  color: #94a3b8;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.theme-btn:hover {
+  color: var(--text-strong);
+}
+
+.theme-btn[aria-pressed="true"] {
+  background: var(--color-ink-800);
+  color: var(--color-accent-soft);
+  font-weight: 600;
+}
+
+/* ==========================================================================
+   正文排版：Markdown 详情页直接生效，不装 typography 插件
+   ========================================================================== */
+.prose-note {
+  max-width: 48rem;
+}
 .prose-note > * + * {
   margin-top: 1rem;
 }
@@ -47,13 +339,13 @@ body::before {
   margin-top: 2rem;
   font-size: 1.25rem;
   font-weight: 600;
-  color: #eef3f9;
+  color: var(--text-strong);
 }
 .prose-note h3 {
   margin-top: 1.5rem;
   font-size: 1.05rem;
   font-weight: 600;
-  color: #eef3f9;
+  color: var(--text-strong);
 }
 .prose-note a {
   color: var(--color-accent-soft);
@@ -77,24 +369,23 @@ body::before {
   padding: 0.15em 0.4em;
   border-radius: 0.3rem;
   background: var(--color-ink-800);
-  color: #cfe3ff;
-  /* 长标识符在手机上换行，而不是把整页撑出横向滚动 */
+  color: var(--color-accent-soft);
   overflow-wrap: anywhere;
 }
 .prose-note pre {
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
   padding: 1rem;
-  border-radius: 0.75rem;
+  border-radius: var(--radius-card);
   background: var(--color-ink-900);
   border: 1px solid var(--color-ink-800);
 }
 .prose-note pre code {
   padding: 0;
   background: transparent;
-  overflow-wrap: normal; /* 代码块内部不换行，交给 pre 横向滚动 */
+  color: var(--text-body);
+  overflow-wrap: normal;
 }
-/* KaTeX：行间公式太宽时横向滚动，别把手机版面撑破 */
 .prose-note .katex-display {
   overflow-x: auto;
   overflow-y: hidden;

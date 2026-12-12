@@ -15,117 +15,237 @@ const dates = [...notes.map((n) => n.data.date.toISOString()), ...works.map((w) 
 const updated = dates.sort().at(-1)?.slice(0, 10) ?? '';
 
 const fmt = (d: Date) => d.toISOString().slice(0, 10);
+
+const featuredWorks = works.slice(0, 2);
+const otherWorks = works.slice(2);
 ---
 
 <Layout description="计算机科学与技术专业大二：AI 应用工作流、C++ 并发组件与算法错题复盘。">
-  <!-- 首屏：身份与两类内容，结论交给后面的数据 -->
-  <section class="border-b border-ink-800/70 pb-8">
-    <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-      <p class="font-mono text-xs tracking-[0.18em] text-slate-500 uppercase">{profile.eyebrow}</p>
-      {updated && <p class="font-mono text-[11px] text-slate-600">最近更新 {updated}</p>}
+  <!-- 首屏：身份、状态胶囊、明确操作入口与三格事实卡 -->
+  <section class="border-b border-ink-800/80 pb-10">
+    <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+      <div class="status-badge">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span>寻找 AI 应用开发实习</span>
+      </div>
+      {
+        updated && (
+          <p class="tabular font-mono text-[11px] tracking-wide text-slate-500">
+            UPDATED {updated}
+          </p>
+        )
+      }
     </div>
 
-    <h1 class="mt-3 text-3xl font-semibold tracking-tight text-slate-100 sm:text-4xl">
-      {profile.name}
-    </h1>
-
-    <div class="mt-4 max-w-xl space-y-2 text-sm leading-relaxed text-slate-400">
-      {profile.intro.map((line) => <p>{line}</p>)}
+    <div class="mt-6">
+      <p class="font-mono text-xs tracking-[0.16em] text-slate-400 uppercase">{profile.eyebrow}</p>
+      <h1 class="mt-2 text-3xl font-semibold tracking-tight text-slate-50 sm:text-5xl">
+        {profile.name}
+      </h1>
+      <div class="mt-4 max-w-2xl space-y-2 text-sm leading-relaxed text-slate-300/90 sm:text-[15px]">
+        {profile.intro.map((line) => <p>{line}</p>)}
+      </div>
     </div>
 
-    <dl class="mt-8 grid gap-x-6 gap-y-4 sm:grid-cols-3">
+    <div class="mt-6 flex flex-wrap items-center gap-2.5">
+      <a href="#works" class="btn-primary">
+        <span>查看主打项目</span>
+        <span aria-hidden="true">↓</span>
+      </a>
+      {
+        site.email && (
+          <button type="button" class="btn-secondary" data-copy-email={site.email}>
+            <span data-copy-label>复制邮箱</span>
+          </button>
+        )
+      }
+      <a href={site.github} target="_blank" rel="noreferrer" class="btn-secondary">
+        <span>GitHub</span>
+        <span aria-hidden="true">↗</span>
+      </a>
+    </div>
+
+    <dl class="mt-8 grid gap-3 sm:grid-cols-3">
       {
         facts.map((fact) => (
-          <div>
-            <dt class="text-xs text-slate-500">{fact.label}</dt>
-            <dd class="mt-1 text-sm leading-relaxed text-slate-300">{fact.value}</dd>
+          <div class="surface-card px-4 py-3.5">
+            <dt class="font-mono text-[11px] tracking-wider text-slate-400 uppercase">{fact.label}</dt>
+            <dd class="mt-1.5 text-sm leading-relaxed text-slate-200">{fact.value}</dd>
           </div>
         ))
       }
     </dl>
   </section>
 
-  <!-- 作品 -->
-  <section class="mt-12">
+  <!-- 主打 AI 工程作品（双列精选卡片）+ 其余系统与算法项目 -->
+  <section id="works" class="mt-14 scroll-mt-20">
     <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-      <h2 class="text-base font-semibold text-slate-100">作品</h2>
-      <a href={withBase('/projects')} class="text-xs text-slate-500 hover:text-accent-soft">
-        全部 {works.length} 个 →
+      <div>
+        <h2 class="text-lg font-semibold tracking-tight text-slate-50">主打项目</h2>
+        <p class="mt-1 text-xs text-slate-400">
+          均附带纯前端交互沙盒、脱敏合成评测基准与可复现 GitHub 源码。
+        </p>
+      </div>
+      <a
+        href={withBase('/projects')}
+        class="group inline-flex items-center gap-1 text-xs text-slate-400 transition-colors hover:text-accent-soft"
+      >
+        <span>全部 {works.length} 个项目</span>
+        <span class="transition-transform group-hover:translate-x-0.5">→</span>
       </a>
     </div>
-    <p class="mt-1 text-xs text-slate-500">每条下面的一行数据可以在对应页面或仓库复现。</p>
 
-    <ol class="mt-6 divide-y divide-ink-800/70 border-y border-ink-800/70">
+    <div class="mt-6 grid gap-4 md:grid-cols-2">
       {
-        works.map((work, index) => (
-          <li class="group py-5">
-            <a href={withBase(work.href)} class="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <span class="font-mono text-xs text-slate-600">
-                {String(index + 1).padStart(2, '0')}
-              </span>
-              <span class="text-sm font-semibold text-slate-100 group-hover:text-accent-soft">
+        featuredWorks.map((work, index) => (
+          <article class="featured-card group p-5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="flex items-center gap-2">
+                <span class="tabular font-mono text-xs font-semibold text-accent-soft">
+                  {String(index + 1).padStart(2, '0')}
+                </span>
+                <span class="tag-pill">
+                  <span
+                    class="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-emerald-400"
+                    aria-hidden="true"
+                  />
+                  {work.status}
+                </span>
+              </div>
+              <span class="tabular font-mono text-xs text-slate-500">{work.period}</span>
+            </div>
+
+            <h3 class="mt-3.5 text-base font-semibold leading-snug text-slate-50">
+              <a
+                href={withBase(work.href)}
+                class="transition-colors group-hover:text-accent-soft"
+              >
                 {work.title}
-              </span>
-              <span class="rounded border border-ink-800 px-1.5 py-0.5 text-[11px] text-slate-500">
-                {work.status}
-              </span>
-              <span class="ml-auto font-mono text-xs text-slate-600">{work.period}</span>
-            </a>
+              </a>
+            </h3>
 
-            <p class="mt-2 text-sm leading-relaxed text-slate-400">{work.summary}</p>
+            <p class="mt-2.5 flex-1 text-sm leading-relaxed text-slate-400">{work.summary}</p>
 
-            <p class="mt-3 font-mono text-[11px] leading-relaxed text-slate-500">
-              <span class="text-slate-600">数据　</span>{work.evidence}
-            </p>
+            <div class="metric-strip mt-4">
+              <p class="tabular font-mono text-[11px] leading-relaxed text-slate-300">
+                {work.evidence}
+              </p>
+            </div>
 
-            <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-600">
-              {work.tags.map((tag) => <span>#{tag}</span>)}
+            <div class="mt-4 flex flex-wrap gap-1.5">
+              {work.tags.map((tag) => <span class="tag-pill">#{tag}</span>)}
+            </div>
+
+            <div class="mt-5 flex items-center justify-between border-t border-ink-800/80 pt-3.5 text-xs">
+              <a
+                href={withBase(work.href)}
+                class="inline-flex items-center gap-1 font-medium text-accent-soft transition-colors hover:underline"
+              >
+                <span>进入详情与沙盒</span>
+                <span class="transition-transform group-hover:translate-x-0.5">→</span>
+              </a>
               {work.repoUrl && (
                 <a
                   href={work.repoUrl}
                   target="_blank"
                   rel="noreferrer"
-                  class="ml-auto text-slate-500 transition-colors hover:text-accent-soft"
+                  class="text-slate-400 transition-colors hover:text-slate-100"
                 >
                   GitHub 源码 ↗
                 </a>
               )}
             </div>
-          </li>
+          </article>
         ))
       }
-    </ol>
+    </div>
+
+    <!-- 其余系统与算法项目：紧凑列表，拉出视觉层次 -->
+    <div class="mt-8">
+      <p class="font-mono text-[11px] tracking-wider text-slate-500 uppercase">
+        更多工程实验与可视化工具
+      </p>
+      <ol class="mt-3 divide-y divide-ink-800/70 border-y border-ink-800/80">
+        {
+          otherWorks.map((work, index) => (
+            <li class="group py-4 transition-colors">
+              <a
+                href={withBase(work.href)}
+                class="flex flex-wrap items-baseline gap-x-3 gap-y-1"
+              >
+                <span class="tabular font-mono text-xs text-slate-500">
+                  {String(index + 3).padStart(2, '0')}
+                </span>
+                <span class="text-sm font-semibold text-slate-100 transition-colors group-hover:text-accent-soft">
+                  {work.title}
+                </span>
+                <span class="tag-pill">{work.status}</span>
+                <span class="ml-auto flex items-center gap-2 font-mono text-xs text-slate-500">
+                  <span class="tabular">{work.period}</span>
+                  <span
+                    class="text-slate-600 transition-transform group-hover:translate-x-0.5 group-hover:text-accent-soft"
+                    aria-hidden="true"
+                  >
+                    →
+                  </span>
+                </span>
+              </a>
+
+              <p class="mt-2 text-sm leading-relaxed text-slate-400">{work.summary}</p>
+
+              <div class="mt-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                <p class="tabular font-mono text-[11px] text-slate-400">
+                  <span class="text-slate-500">数据 · </span>
+                  {work.evidence}
+                </p>
+                <div class="flex flex-wrap gap-1.5">
+                  {work.tags.map((tag) => <span class="tag-pill">#{tag}</span>)}
+                </div>
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+    </div>
   </section>
 
   <!-- 笔记 -->
-  <section class="mt-12">
+  <section class="mt-14">
     <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-      <h2 class="text-base font-semibold text-slate-100">笔记</h2>
-      <a href={withBase('/notes')} class="text-xs text-slate-500 hover:text-accent-soft">
-        全部 {notes.length} 篇 →
+      <div>
+        <h2 class="text-lg font-semibold tracking-tight text-slate-50">算法复盘</h2>
+        <p class="mt-1 text-xs text-slate-400">
+          固定六段结构，只保留「为什么错」和可迁移结论。
+        </p>
+      </div>
+      <a
+        href={withBase('/notes')}
+        class="group inline-flex items-center gap-1 text-xs text-slate-400 transition-colors hover:text-accent-soft"
+      >
+        <span>全部 {notes.length} 篇</span>
+        <span class="transition-transform group-hover:translate-x-0.5">→</span>
       </a>
     </div>
-    <p class="mt-1 text-xs text-slate-500">
-      算法题的错误复盘。每篇同一套结构，重点在「为什么错」。
-    </p>
 
-    <ul class="mt-6 divide-y divide-ink-800/70 border-y border-ink-800/70">
+    <ul class="mt-5 divide-y divide-ink-800/70 border-y border-ink-800/80">
       {
         latest.map((note) => (
           <li>
             <a
               href={withBase(`/notes/${note.id}`)}
-              class="group flex flex-wrap items-baseline gap-x-3 gap-y-1 py-3"
+              class="group flex flex-wrap items-center gap-x-3.5 gap-y-1.5 py-3.5 transition-colors"
             >
-              <span class="font-mono text-xs text-slate-600">{fmt(note.data.date)}</span>
-              <span class="flex-1 text-sm text-slate-300 group-hover:text-accent-soft">
+              <span class="tabular font-mono text-xs text-slate-500">{fmt(note.data.date)}</span>
+              <span class="flex-1 text-sm text-slate-200 transition-colors group-hover:text-accent-soft">
                 {note.data.title}
               </span>
-              {note.data.source && (
-                <span class="rounded bg-ink-800 px-1.5 py-0.5 text-[11px] text-slate-500">
-                  {note.data.source}
-                </span>
-              )}
+              {note.data.source && <span class="tag-pill">{note.data.source}</span>}
+              <span
+                class="text-xs text-slate-600 transition-transform group-hover:translate-x-0.5 group-hover:text-accent-soft"
+                aria-hidden="true"
+              >
+                →
+              </span>
             </a>
           </li>
         ))
@@ -134,20 +254,25 @@ const fmt = (d: Date) => d.toISOString().slice(0, 10);
   </section>
 
   <!-- 能力：按做过的事分，不按熟练度排 -->
-  <section class="mt-12">
-    <h2 class="text-base font-semibold text-slate-100">能做什么</h2>
-    <p class="mt-1 text-xs text-slate-500">按「手写过、跑通过」收录，不是熟练度排名。</p>
+  <section class="mt-14">
+    <h2 class="text-lg font-semibold tracking-tight text-slate-50">能做什么</h2>
+    <p class="mt-1 text-xs text-slate-400">按「手写过、跑通过」收录，不是熟练度排名。</p>
 
-    <div class="mt-6 grid gap-px overflow-hidden rounded-xl border border-ink-800 bg-ink-800 sm:grid-cols-2">
+    <div class="mt-5 grid gap-3.5 sm:grid-cols-2">
       {
         capabilities.map((group) => (
-          <div class="bg-ink-950 p-4">
-            <div class="flex items-baseline justify-between gap-2">
-              <p class="text-xs font-medium text-slate-300">{group.group}</p>
-              <p class="text-[11px] text-slate-600">{group.note}</p>
+          <div class="surface-card p-4 sm:p-5">
+            <div class="flex items-baseline justify-between gap-2 border-b border-ink-800/70 pb-2.5">
+              <p class="text-sm font-semibold text-slate-100">{group.group}</p>
+              <p class="font-mono text-[11px] text-slate-500">{group.note}</p>
             </div>
-            <ul class="mt-3 space-y-1.5 text-xs leading-relaxed text-slate-400">
-              {group.items.map((item) => <li>· {item}</li>)}
+            <ul class="mt-3 space-y-1.5 text-xs leading-relaxed text-slate-300/90">
+              {group.items.map((item) => (
+                <li class="flex gap-2">
+                  <span class="text-accent-soft/70" aria-hidden="true">·</span>
+                  <span>{item}</span>
+                </li>
+              ))}
             </ul>
           </div>
         ))
@@ -156,35 +281,39 @@ const fmt = (d: Date) => d.toISOString().slice(0, 10);
   </section>
 
   <!-- 联系 -->
-  <section class="mt-12 border-t border-ink-800/70 pt-6">
-    <h2 class="text-base font-semibold text-slate-100">联系</h2>
-    <p class="mt-1 text-xs text-slate-500">
-      目前在寻找 AI 应用开发实习机会，欢迎通过邮箱或 GitHub 联系。
-    </p>
-    <div class="mt-4 flex flex-wrap gap-x-8 gap-y-3 text-xs">
-      {
-        site.email && (
-          <div>
-            <p class="text-slate-500">邮箱</p>
-            <a class="mt-1 block text-accent-soft hover:underline" href={`mailto:${site.email}`}>
-              {site.email}
-            </a>
-          </div>
-        )
-      }
+  <section class="mt-14">
+    <div class="surface-card flex flex-col justify-between gap-5 p-5 sm:flex-row sm:items-center sm:p-6">
       <div>
-        <p class="text-slate-500">GitHub</p>
-        <a
-          class="mt-1 block text-accent-soft hover:underline"
-          href={site.github}
-          rel="noreferrer"
-        >
-          {site.github.replace('https://github.com/', '')}
+        <h2 class="text-base font-semibold text-slate-50">联系我</h2>
+        <p class="mt-1 text-xs leading-relaxed text-slate-400">
+          目前在寻找 AI 应用开发实习机会，欢迎通过邮箱或 GitHub 交流项目细节。
+        </p>
+        {
+          site.email && (
+            <p class="mt-2.5 font-mono text-xs text-accent-soft">{site.email}</p>
+          )
+        }
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        {
+          site.email && (
+            <button type="button" class="btn-primary" data-copy-email={site.email}>
+              <span data-copy-label>复制邮箱</span>
+            </button>
+          )
+        }
+        {
+          site.email && (
+            <a class="btn-secondary" href={`mailto:${site.email}`}>
+              发邮件
+            </a>
+          )
+        }
+        <a class="btn-secondary" href={site.github} target="_blank" rel="noreferrer">
+          GitHub ↗
         </a>
       </div>
     </div>
-    <p class="mt-4 text-[11px] leading-relaxed text-slate-600">
-      站点：Astro 静态站，无后端，不接第三方接口。
-    </p>
   </section>
 </Layout>

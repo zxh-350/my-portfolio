@@ -1,0 +1,201 @@
+---
+import Layout from '../../components/Layout.astro';
+import SkuMediaPipelineDemo from '../../components/SkuMediaPipelineDemo.tsx';
+import { withBase } from '../../lib/paths';
+
+const REPO_URL = 'https://github.com/zxh-350/sku-media-pipeline';
+
+const stages = [
+  {
+    step: '01',
+    name: 'Stage 1 · 规则初筛',
+    detail: '利用目录层级与 SKU / 货号前缀快速匹配命名规范的成品图与拼装视频，先把简单样本低成本筛出，缩小候选空间。',
+  },
+  {
+    step: '02',
+    name: 'Stage 2 · 关键帧视觉特征 / 多模态二次匹配',
+    detail: '针对 IMG_8821.png、vid_clip_09.mp4 等混乱命名难例，用 FFmpeg 抽关键帧并计算 RGB 颜色直方图余弦相似度 + dHash 感知哈希（支持配置多模态视觉模型 API 精排）。',
+  },
+  {
+    step: '03',
+    name: 'FFmpeg 批处理粗剪（单条容错）',
+    detail: '将成品图合成 1.5s 静帧片头，与 1.5x 倍速拼装视频拼接并叠加统一脱敏水印；单条视频编码或读取失败时仅记错误日志，不中断整批任务。',
+  },
+  {
+    step: '04',
+    name: '置信度路由、人工抽检与上架导出',
+    detail: '低于阈值的匹配项自动进入 FastAPI 抽检队列供人工确认；最终导出标准化 CSV / JSON 上架清单，并强制标记社媒人工发布风控边界。',
+  },
+];
+
+const decisions = [
+  {
+    label: '两阶段匹配，控制成本与耗时',
+    body: '如果把 300+ SKU 的所有图片视频两两送进多模态大模型，token 成本和延迟都会失控。先用确定性规则初筛，再把混乱命名的难例交给视觉特征 / 多模态二次匹配。',
+  },
+  {
+    label: '阈值路由 + 人工抽检闭环',
+    body: '不追求 100% 盲目全自动上架：高于阈值自动放行，低于阈值进入 pending_review 队列，在本地抽检台人工确认或重配，把错配风险挡在上架前。',
+  },
+  {
+    label: '批处理单条容错隔离',
+    body: '真实素材经常混杂损坏视频或非常规编码。每条 FFmpeg 任务独立捕获异常并记录状态，保证 1 条坏素材不会导致整批上百条任务重跑。',
+  },
+  {
+    label: '明确的平台风控边界',
+    body: '自动化止步于「素材匹配、粗剪与后台上架清单导出」；所有记录强制写入 manual_only_risk_control，社媒发布保留人工操作以规避平台自动化封号风控。',
+  },
+];
+
+const evalRows = [
+  { metric: '合成基准两阶段匹配 Top-1', result: '6 / 6 (100.0%)', note: '3 组规范命名走 Stage 1，3 组混乱命名走 Stage 2 视觉特征全命中' },
+  { metric: 'FFmpeg 批处理粗剪渲染', result: '6 / 6 MP4 通过', note: '1.5s 静帧片头 + 1.5x 倍速主段 + 水印叠加实测落盘' },
+  { metric: '自动化单元测试', result: '2 / 2 通过', note: '覆盖端到端匹配/导出流水线与 FastAPI 人工抽检接口' },
+];
+
+const limits = [
+  '当前网页沙盒为纯前端模拟，演示置信度阈值路由、人工抽检与 CSV 导出逻辑，不执行真实 FFmpeg 转码；完整运行需拉取 GitHub 仓库。',
+  '离线纯本地版默认使用 RGB 颜色直方图 + dHash 视觉特征，在背景复杂、光线剧烈变化或同色系相似手办场景下区分度有限，需要通过 .env 接入多模态视觉模型 API 精排。',
+  '批处理粗剪仅覆盖固定模板（1.5s 成品图静帧片头 + 1.5x 倍速 + 水印），不含智能卡点、字幕识别或复杂运镜剪辑。',
+  '为规避社媒平台风控，不提供自动登录发帖脚本，仅导出通用电商后台可导入的标准化 CSV / JSON 上架清单。',
+];
+---
+
+<Layout
+  title="手办电商素材匹配与批量上货流水线"
+  description="两阶段素材匹配（规则初筛 + 关键帧视觉/多模态二次匹配）、FFmpeg 批处理粗剪、置信度人工抽检与标准化上架清单导出。"
+>
+  <nav class="text-xs text-slate-500">
+    <a class="hover:text-slate-300" href={withBase('/projects')}>← 作品</a>
+  </nav>
+
+  <header class="mt-4">
+    <h1 class="text-xl font-semibold text-slate-100 sm:text-2xl">
+      手办电商素材匹配与批量上货流水线
+    </h1>
+    <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+      <time datetime="2026-11">2026-11</time>
+      <span class="rounded bg-ink-800 px-2 py-0.5 text-slate-400">AI Coding</span>
+      <span class="rounded border border-ink-800 px-1.5 py-0.5">可演示</span>
+      <span>#Python</span><span>#FFmpeg</span><span>#Pillow/NumPy</span><span>#FastAPI</span><span>#多模态视觉</span>
+    </div>
+    <p class="mt-3 text-sm leading-relaxed text-slate-400">
+      针对 300+ SKU 命名混乱的成品图与拼装视频素材，搭建「规则初筛 + 关键帧视觉特征 / 多模态二次匹配 + FFmpeg 批处理粗剪 + 置信度人工抽检」自动化流水线，
+      自动导出标准化上架清单，同时保留社媒人工发布风控边界。
+    </p>
+    <div class="mt-4 flex flex-wrap items-center gap-3">
+      <a
+        href="#sandbox"
+        class="inline-flex items-center gap-2 rounded-lg border border-accent/50 bg-accent/10 px-4 py-2 text-sm text-accent-soft transition-colors hover:bg-accent/20"
+      >
+        ▶ 体验在线交互沙盒
+      </a>
+      <a
+        href={REPO_URL}
+        target="_blank"
+        rel="noreferrer"
+        class="inline-flex items-center gap-2 rounded-lg border border-ink-700 bg-ink-900/60 px-4 py-2 text-sm text-slate-300 transition-colors hover:border-accent/50 hover:text-accent-soft"
+      >
+        GitHub 源码（FFmpeg + FastAPI）↗
+      </a>
+    </div>
+    <p class="mt-4 rounded-lg border border-ink-800 bg-ink-900/60 p-3 text-xs leading-relaxed text-slate-400">
+      <span class="text-slate-300">脱敏与运行说明：</span>
+      本页面与公开仓库均为脱敏复现版，所有手办名称、图片视频样例与价格均为脚本合成数据，不含任何真实商户或平台凭据。
+      下方在线沙盒在浏览器端模拟阈值路由与人工抽检；真实 FFmpeg 渲染与视觉匹配服务请见 GitHub 仓库。
+    </p>
+  </header>
+
+  <section class="mt-8">
+    <h2 class="text-base font-semibold text-slate-100">四阶段流水线架构</h2>
+    <p class="mt-2 text-sm leading-relaxed text-slate-400">
+      把「素材配对」「视频粗剪」「人工抽检」「后台上架」拆为独立可重跑阶段，每个环节均可单独测试与容错：
+    </p>
+    <ol class="mt-4 space-y-2.5">
+      {
+        stages.map((s) => (
+          <li class="flex gap-3 rounded-lg border border-ink-800 bg-ink-900/40 p-3">
+            <span class="font-mono text-xs text-accent-soft">{s.step}</span>
+            <div>
+              <p class="text-sm font-medium text-slate-200">{s.name}</p>
+              <p class="mt-1 text-xs leading-relaxed text-slate-400">{s.detail}</p>
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+  </section>
+
+  <section class="mt-8">
+    <h2 class="text-base font-semibold text-slate-100">四个关键工程取舍</h2>
+    <div class="mt-3 grid gap-3 sm:grid-cols-2">
+      {
+        decisions.map((d) => (
+          <div class="rounded-lg border border-ink-800 bg-ink-900/40 p-3.5">
+            <p class="text-xs font-medium text-slate-300">{d.label}</p>
+            <p class="mt-1.5 text-sm leading-relaxed text-slate-400">{d.body}</p>
+          </div>
+        ))
+      }
+    </div>
+  </section>
+
+  <section id="sandbox" class="mt-10 scroll-mt-20">
+    <h2 class="text-base font-semibold text-slate-100">在线交互式沙盒</h2>
+    <p class="mt-2 text-sm leading-relaxed text-slate-400">
+      拖动下方「自动通过阈值」滑杆，观察 6 组合成 SKU 如何在自动放行与人工抽检队列间动态路由；可对低置信度项进行人工确认或标记重配，并一键复制带风控标记的上架 CSV 清单。
+    </p>
+    <div class="mt-4">
+      <SkuMediaPipelineDemo client:load />
+    </div>
+  </section>
+
+  <section class="mt-10">
+    <h2 class="text-base font-semibold text-slate-100">离线评测、测试与本地复现</h2>
+    <p class="mt-2 text-sm leading-relaxed text-slate-400">
+      以下结果来自公开仓库的合成素材生成脚本、离线评测脚本与自动化单元测试（本机需安装 FFmpeg）：
+    </p>
+    <div class="mt-3 overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="border-b border-ink-800 text-left text-xs text-slate-500">
+            <th class="py-2 pr-4 font-normal">验证项</th>
+            <th class="py-2 pr-4 font-normal">结果</th>
+            <th class="py-2 font-normal">覆盖说明</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            evalRows.map((row) => (
+              <tr class="border-b border-ink-800/60">
+                <td class="py-2.5 pr-4 text-slate-300">{row.metric}</td>
+                <td class="py-2.5 pr-4 font-mono text-xs text-accent-soft">{row.result}</td>
+                <td class="py-2.5 text-xs text-slate-400">{row.note}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="mt-4 rounded-lg border border-ink-800 bg-ink-900/40 p-4">
+      <p class="font-mono text-xs leading-relaxed text-slate-300">
+        git clone {REPO_URL}.git &amp;&amp; cd sku-media-pipeline<br />
+        pip install -r requirements.txt<br />
+        python scripts/generate_samples.py &amp;&amp; python scripts/run_eval.py<br />
+        python -m unittest discover -s tests -v<br />
+        uvicorn src.server:app --port 8001 --reload
+      </p>
+    </div>
+  </section>
+
+  <section class="mt-10 rounded-xl border border-amber-500/30 bg-amber-500/5 p-4">
+    <h2 class="text-base font-semibold text-amber-200">已知局限与边界</h2>
+    <ul class="mt-3 space-y-2 text-sm leading-relaxed text-amber-100/80">
+      {limits.map((item) => <li>• {item}</li>)}
+    </ul>
+    <p class="mt-3 text-xs text-amber-200/70">
+      工程化的核心不是把每个环节都硬塞进大模型，而是在成本、准确率、容错和平台风控之间划清边界。
+    </p>
+  </section>
+</Layout>

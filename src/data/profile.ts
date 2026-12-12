@@ -55,6 +55,18 @@ export const works: Work[] = [
     repoUrl: 'https://github.com/zxh-350/contract-archive-workflow',
   },
   {
+    title: '手办电商素材匹配与批量上货流水线',
+    href: '/projects/sku-media-pipeline',
+    period: '2026-11',
+    date: '2026-12-12',
+    summary:
+      '针对 300+ SKU 命名混乱的图片与拼装视频素材，采用「规则初筛 + 关键帧视觉特征/多模态二次匹配 + FFmpeg 批处理粗剪 + 置信度人工抽检」，自动导出标准化上架清单并保留社媒人工发布风控边界。',
+    evidence: '两阶段匹配 · 6/6 合成基准 Top-1 准确 · 6/6 FFmpeg 粗剪通过 · 2 项单测通过',
+    tags: ['AI Coding', 'Python', 'FFmpeg', 'FastAPI'],
+    status: '可演示',
+    repoUrl: 'https://github.com/zxh-350/sku-media-pipeline',
+  },
+  {
     title: '并发实验：从崩溃到 97% CPU',
     href: '/projects/concurrency-lab',
     period: '2026-11',
@@ -108,14 +120,14 @@ export const capabilities = [
     items: [
       '本地大模型（Ollama / DeepSeek）',
       'Structured Output（Pydantic / JSON Schema）',
-      'OCR 文本提取与确定性规则校验',
+      'OCR 文本提取、视觉特征/多模态匹配与规则校验',
       'Human-in-the-Loop 复核 · 离线评测',
     ],
   },
   {
     group: '语言',
     note: '手写过、跑通过',
-    items: ['Python（FastAPI、自动化脚本）', 'TypeScript、React', 'C++17（STL、并发、CMake）'],
+    items: ['Python（FastAPI、FFmpeg 自动化脚本）', 'TypeScript、React', 'C++17（STL、并发、CMake）'],
   },
   {
     group: '算法',
@@ -133,7 +145,7 @@ export const capabilities = [
 export const timeline = [
   {
     period: '2026 秋',
-    text: '整理合同归档与合规预检工作流的脱敏复现版，补齐离线评测集、Zip Slip 安全单测与浏览器端交互沙盒；同时为线程池与阻塞队列补上单元测试与 TSan 验证。',
+    text: '完成合同归档 AI 工作流与手办电商素材匹配流水线的脱敏复现、离线评测及站内交互沙盒；同时为线程池与阻塞队列补上单元测试与 TSan 验证。',
   },
   {
     period: '2026 夏',

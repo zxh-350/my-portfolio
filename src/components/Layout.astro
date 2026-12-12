@@ -13,18 +13,21 @@ interface Props {
 const { title, description = site.description } = Astro.props;
 const pageTitle = title ? `${title} · ${site.name}` : `${site.name} · 作品与笔记`;
 const path = Astro.url.pathname;
-// 用 Astro.site（来自 astro.config 的 site / SITE_URL 环境变量），
-// 不要用 config.ts 里写死的演示域名，否则线上 canonical 会指错。
 const origin = Astro.site ?? new URL(site.url);
-// 去掉部署前缀后再比对，子路径部署时导航高亮才不会失效
 const here = currentPath(path);
 
 const isCurrent = (href: string) =>
   href === '/' ? here === '/' : here === href || here.startsWith(`${href}/`);
+
+const themes = [
+  { id: 'linear', label: '极客', dot: '#6ea8fe', title: 'Linear 极客工具风（默认）' },
+  { id: 'swiss', label: '瑞士', dot: '#f4f4f5', title: '瑞士网格 / 编辑部风' },
+  { id: 'warm', label: '暖暗', dot: '#e5a567', title: '柔和暖暗 / 个人工作室风' },
+] as const;
 ---
 
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-theme="linear">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -41,62 +44,150 @@ const isCurrent = (href: string) =>
     <link rel="icon" type="image/png" sizes="32x32" href={withBase('/fries-32.png')} />
     <link rel="apple-touch-icon" sizes="180x180" href={withBase('/fries-180.png')} />
     <link rel="manifest" href={withBase('/site.webmanifest')} />
-    <meta name="theme-color" content="#0b0f14" />
+    <meta name="theme-color" content="#090c10" id="meta-theme-color" />
     <meta name="color-scheme" content="dark" />
+    <script is:inline>
+      (() => {
+        const VALID = ['linear', 'swiss', 'warm'];
+        const COLORS = { linear: '#090c10', swiss: '#070708', warm: '#12100e' };
+        try {
+          const saved = localStorage.getItem('portfolio-theme');
+          const theme = saved && VALID.includes(saved) ? saved : 'linear';
+          document.documentElement.dataset.theme = theme;
+          const meta = document.getElementById('meta-theme-color');
+          if (meta) meta.setAttribute('content', COLORS[theme]);
+        } catch {
+          document.documentElement.dataset.theme = 'linear';
+        }
+      })();
+    </script>
   </head>
 
-  <body class="min-h-dvh">
+  <body class="min-h-dvh flex flex-col">
     <header
-      class="sticky top-0 z-10 border-b border-ink-800/70 bg-ink-950/80 backdrop-blur"
+      class="sticky top-0 z-20 border-b border-ink-800/80 bg-ink-950/80 backdrop-blur-md"
     >
       <div
-        class="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3"
+        class="mx-auto flex max-w-4xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3"
       >
-        <a href={withBase('/')} class="flex items-center gap-2">
+        <a href={withBase('/')} class="group flex items-center gap-2.5">
           <img
             src={withBase('/fries-64.png')}
             alt=""
             width="22"
             height="22"
-            class="h-[22px] w-[22px] rounded-[5px]"
+            class="h-[22px] w-[22px] rounded-[5px] ring-1 ring-ink-800 transition-transform group-hover:scale-105"
           />
           <span class="text-sm font-semibold tracking-wide text-slate-100">{site.name}</span>
         </a>
-        <nav class="-mx-1 flex items-center gap-1 text-sm">
-          {
-            nav.map((item) => (
-              <a
-                href={withBase(item.href)}
-                aria-current={isCurrent(item.href) ? 'page' : undefined}
-                class:list={[
-                  'rounded-md px-2.5 py-1.5 transition-colors',
-                  isCurrent(item.href)
-                    ? 'bg-ink-800 text-accent-soft'
-                    : 'text-slate-400 hover:bg-ink-900 hover:text-slate-100',
-                ]}
-              >
-                {item.label}
-              </a>
-            ))
-          }
-        </nav>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <nav class="-mx-1 flex items-center gap-0.5 text-sm">
+            {
+              nav.map((item) => (
+                <a
+                  href={withBase(item.href)}
+                  aria-current={isCurrent(item.href) ? 'page' : undefined}
+                  class:list={[
+                    'rounded-md px-2.5 py-1.5 transition-colors',
+                    isCurrent(item.href)
+                      ? 'bg-ink-800/90 text-accent-soft font-medium'
+                      : 'text-slate-400 hover:bg-ink-900 hover:text-slate-100',
+                  ]}
+                >
+                  {item.label}
+                </a>
+              ))
+            }
+          </nav>
+
+          <div class="theme-switcher" role="group" aria-label="切换页面视觉风格">
+            {
+              themes.map((t) => (
+                <button
+                  type="button"
+                  class="theme-btn"
+                  data-theme-choice={t.id}
+                  aria-pressed={t.id === 'linear' ? 'true' : 'false'}
+                  title={t.title}
+                >
+                  <span
+                    class="inline-block h-1.5 w-1.5 rounded-full"
+                    style={`background-color: ${t.dot}`}
+                    aria-hidden="true"
+                  />
+                  <span>{t.label}</span>
+                </button>
+              ))
+            }
+          </div>
+        </div>
       </div>
     </header>
 
-    <main class="mx-auto max-w-3xl px-5 py-10 sm:py-14">
+    <main class="mx-auto w-full max-w-4xl flex-1 px-5 py-10 sm:py-14">
       <slot />
     </main>
 
-    <footer class="border-t border-ink-800/70">
+    <footer class="border-t border-ink-800/80">
       <div
-        class="mx-auto flex max-w-3xl flex-col gap-1 px-5 py-6 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between"
+        class="mx-auto flex max-w-4xl flex-col gap-2 px-5 py-6 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between"
       >
-        <span>© {new Date().getFullYear()} {site.author} · 自用记录，非商业项目</span>
-        <span class="flex gap-3">
-          {site.email && <a class="hover:text-slate-300" href={`mailto:${site.email}`}>邮箱</a>}
-          <a class="hover:text-slate-300" href={site.github} rel="noreferrer">GitHub</a>
+        <span>© {new Date().getFullYear()} {site.author} · Astro 静态站，无后端，不接第三方接口</span>
+        <span class="flex items-center gap-4">
+          {site.email && <a class="hover:text-accent-soft transition-colors" href={`mailto:${site.email}`}>邮箱</a>}
+          <a class="hover:text-accent-soft transition-colors" href={site.github} target="_blank" rel="noreferrer">GitHub ↗</a>
         </span>
       </div>
     </footer>
+
+    <script is:inline>
+      (() => {
+        const VALID = ['linear', 'swiss', 'warm'];
+        const COLORS = { linear: '#090c10', swiss: '#070708', warm: '#12100e' };
+        const buttons = Array.from(document.querySelectorAll('[data-theme-choice]'));
+
+        const applyTheme = (theme) => {
+          const next = VALID.includes(theme) ? theme : 'linear';
+          document.documentElement.dataset.theme = next;
+          const meta = document.getElementById('meta-theme-color');
+          if (meta) meta.setAttribute('content', COLORS[next]);
+          buttons.forEach((btn) => {
+            btn.setAttribute('aria-pressed', btn.dataset.themeChoice === next ? 'true' : 'false');
+          });
+          try {
+            localStorage.setItem('portfolio-theme', next);
+          } catch {}
+        };
+
+        const current = document.documentElement.dataset.theme || 'linear';
+        applyTheme(current);
+
+        buttons.forEach((btn) => {
+          btn.addEventListener('click', () => {
+            applyTheme(btn.dataset.themeChoice || 'linear');
+          });
+        });
+
+        // 一键复制邮箱通用处理（首页与关于页共用）
+        document.querySelectorAll('[data-copy-email]').forEach((el) => {
+          el.addEventListener('click', async () => {
+            const email = el.getAttribute('data-copy-email');
+            if (!email) return;
+            const labelEl = el.querySelector('[data-copy-label]');
+            const orig = labelEl ? labelEl.textContent : '';
+            try {
+              await navigator.clipboard.writeText(email);
+              if (labelEl) labelEl.textContent = '已复制邮箱 ✓';
+            } catch {
+              if (labelEl) labelEl.textContent = email;
+            }
+            setTimeout(() => {
+              if (labelEl && orig) labelEl.textContent = orig;
+            }, 1800);
+          });
+        });
+      })();
+    </script>
   </body>
 </html>
