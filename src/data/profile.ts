@@ -19,6 +19,8 @@ export interface Work {
   evidence: string;
   tags: string[];
   status: string;
+  /** 可选：对应的 GitHub 源码仓库地址 */
+  repoUrl?: string;
 }
 
 export const profile = {
@@ -26,20 +28,32 @@ export const profile = {
   eyebrow: '计算机科学与技术 · 大二在读',
   name: 'zxh_fries',
   intro: [
-    '这里放两类内容：算法题的错题复盘，和几个自己写的工具。',
-    '复盘写错因和可迁移的结论；工具有测试、基准，以及写清楚的局限。',
+    '这里放两类内容：自己写的 AI 应用与系统小工具，以及算法题的错题复盘。',
+    '工具会写清架构取舍、测试评测和已知局限；复盘只保留错因和可迁移的结论。',
   ],
 };
 
 /** 首屏三格事实，避免写成「技能列表」 */
 export const facts = [
-  { label: '方向', value: '图论、并发、AI 应用' },
-  { label: '在写', value: '并发组件的测试与基准；算法复盘' },
-  { label: '工具', value: 'C++17、TypeScript、Python' },
+  { label: '方向', value: 'AI 应用工程、并发、图论' },
+  { label: '在写', value: '本地化 AI 工作流与评测；并发组件测试；算法复盘' },
+  { label: '工具', value: 'Python、TypeScript、C++17、FastAPI / Ollama' },
 ];
 
-/** 作品：按日期倒序 */
+/** 作品：按当前重点与时间顺序排列 */
 export const works: Work[] = [
+  {
+    title: '合同档案智能归档与合规预检',
+    href: '/projects/contract-archive-workflow',
+    period: '2026-09',
+    date: '2026-12-12',
+    summary:
+      '面向隐私敏感文档的本地化 AI 归档与合规预检工作流。通过「文本层/OCR 提取 + 本地 DeepSeek 结构化分类 + 确定性规则校验 + 人工复核（Human-in-the-Loop）」替代高风险黑盒自动判断。',
+    evidence: '4 类文档归档 · 4 类异常定位 · 11/11 合成基准分类准确 · 异常召回 4/4 · 5 项单测通过',
+    tags: ['AI 工作流', 'Python', 'FastAPI', 'Ollama'],
+    status: '可演示',
+    repoUrl: 'https://github.com/zxh-350/contract-archive-workflow',
+  },
   {
     title: '并发实验：从崩溃到 97% CPU',
     href: '/projects/concurrency-lab',
@@ -58,7 +72,7 @@ export const works: Work[] = [
     date: '2026-11-21',
     summary:
       '有界阻塞队列，以及直接复用它搭出的线程池。队列、锁、条件变量均为手写，没有引入第三方并发库；关闭语义和背压各自有单独处理。',
-    evidence: '10 组单元测试 · ThreadSanitizer 无报告 · 10000 任务 / 16 线程 15.29x',
+    evidence: '10 组单元测试 · ThreadSanitizer 无报告 · 串行/并行结果一致性基准校验',
     tags: ['C++', '并发', 'CMake'],
     status: '可复现',
   },
@@ -89,9 +103,19 @@ export const works: Work[] = [
 /** 能力：按「手写过、跑通过」收录，不做熟练度排序 */
 export const capabilities = [
   {
+    group: 'AI 应用',
+    note: '工作流与评测',
+    items: [
+      '本地大模型（Ollama / DeepSeek）',
+      'Structured Output（Pydantic / JSON Schema）',
+      'OCR 文本提取与确定性规则校验',
+      'Human-in-the-Loop 复核 · 离线评测',
+    ],
+  },
+  {
     group: '语言',
     note: '手写过、跑通过',
-    items: ['C++17（STL、并发、CMake）', 'TypeScript、React', 'Python'],
+    items: ['Python（FastAPI、自动化脚本）', 'TypeScript、React', 'C++17（STL、并发、CMake）'],
   },
   {
     group: '算法',
@@ -107,8 +131,20 @@ export const capabilities = [
 
 /** 「关于」页的时间线：只记做过什么，不写感受 */
 export const timeline = [
-  { period: '2026 秋', text: '线程池与阻塞队列补上单元测试、ThreadSanitizer 与基准脚本，把关闭语义和虚假唤醒的边界写进记录。' },
-  { period: '2026 夏', text: '销量回归：把 CI 与 PI 分开，补残差诊断与区间宽度曲线；结论按保守口径取。' },
-  { period: '2026 春', text: '算法复盘固定成六段结构；AlgoLens 做成可步进的演示，违规判定改为由数据计算。' },
-  { period: '2025 冬', text: '图论与搜索集中刷题，开始记录错因和可迁移的结论。' },
+  {
+    period: '2026 秋',
+    text: '整理合同归档与合规预检工作流的脱敏复现版，补齐离线评测集、Zip Slip 安全单测与浏览器端交互沙盒；同时为线程池与阻塞队列补上单元测试与 TSan 验证。',
+  },
+  {
+    period: '2026 夏',
+    text: '落地本地化合同档案归档与合规预检流水线（OCR + DeepSeek + 规则校验 + 人工复核）；销量回归项目把 CI 与 PI 分开并补残差诊断。',
+  },
+  {
+    period: '2026 春',
+    text: '算法复盘固定成六段结构；AlgoLens 做成可步进的演示，违规判定改为由数据计算。',
+  },
+  {
+    period: '2025 冬',
+    text: '图论与搜索集中刷题，开始记录错因和可迁移的结论。',
+  },
 ];

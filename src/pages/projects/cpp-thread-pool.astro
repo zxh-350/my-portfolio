@@ -36,16 +36,6 @@ const pitfalls = [
   },
 ];
 
-const bench = [
-  { threads: '串行', secs: '3.675', speedup: '1.00x' },
-  { threads: '1', secs: '3.897', speedup: '0.94x' },
-  { threads: '2', secs: '1.957', speedup: '1.87x' },
-  { threads: '4', secs: '0.975', speedup: '3.75x' },
-  { threads: '8', secs: '0.486', speedup: '7.49x' },
-  { threads: '12', secs: '0.335', speedup: '10.92x' },
-  { threads: '16', secs: '0.239', speedup: '15.29x' },
-];
-
 const limits = [
   'Submit 用 std::bind 绑定参数，参数必须可拷贝，传不了 std::move 的 unique_ptr',
   '不能在任务内部调用 Shutdown()：工作线程会 join 自己，死锁',
@@ -56,7 +46,7 @@ const limits = [
 
 <Layout
   title="C++17 线程池与阻塞队列"
-  description="手写有界阻塞队列与线程池，用测试和 ThreadSanitizer 验证正确性，并给出可复现的加速比数据。"
+  description="手写有界阻塞队列与线程池，用单元测试、ThreadSanitizer 与串行/并行基准一致性验证正确性。"
 >
   <nav class="text-xs text-slate-500">
     <a class="hover:text-slate-300" href={withBase('/projects')}>← 作品</a>
@@ -217,49 +207,17 @@ const limits = [
   </section>
 
   <section class="mt-8">
-    <h2 class="text-base font-semibold text-slate-100">实测数据</h2>
+    <h2 class="text-base font-semibold text-slate-100">基准校验与性能观察</h2>
     <p class="mt-2 text-sm leading-relaxed text-slate-400">
-      10000 个 CPU 密集任务，每任务 200000 次迭代；AMD Ryzen 7 H 255（8 核 16 线程）、
-      WSL2 / Ubuntu 24.04、g++ 13.3、<code class="font-mono text-xs text-slate-300">-O2</code>。
-    </p>
-    <div class="mt-3 overflow-x-auto">
-      <table class="w-full text-sm">
-        <thead>
-          <tr class="border-b border-ink-800 text-left text-xs text-slate-500">
-            <th class="py-2 pr-4 font-normal">线程数</th>
-            <th class="py-2 pr-4 font-normal">耗时</th>
-            <th class="py-2 font-normal">加速比</th>
-          </tr>
-        </thead>
-        <tbody>
-          {
-            bench.map((r) => (
-              <tr class="border-b border-ink-800/60">
-                <td class="py-2 pr-4 text-slate-400">{r.threads}</td>
-                <td class="py-2 pr-4 font-mono text-slate-400">{r.secs} s</td>
-                <td class={`py-2 font-mono ${r.threads === '16' ? 'text-accent-soft' : 'text-slate-400'}`}>
-                  {r.speedup}
-                </td>
-              </tr>
-            ))
-          }
-        </tbody>
-      </table>
-    </div>
-  </section>
-
-  <section class="mt-8">
-    <h2 class="text-base font-semibold text-slate-100">一个值得解释的数字：15x 为什么能超过 8 个物理核</h2>
-    <p class="mt-2 text-sm leading-relaxed text-slate-400">
-      这个数字先被当作测量误差处理，用同一份计算做交叉验证：裸 <code class="font-mono text-xs text-slate-300">std::thread</code>
-      对照得到 14.7x，线程池 16.0x，两者一致。差异来自负载类型，不是计时。
-      原因在于<b class="text-slate-300">这个负载是低 IPC 的串行依赖链</b>：
-      每次迭代都依赖上一次结果，一个超线程只占用了 CPU 一小部分执行单元，所以 SMT 几乎能给出双倍吞吐。
-      换成高 IPC 或内存密集型负载，加速比会明显低于超线程数 —— 这也是 Benchmark 必须写清硬件和负载类型的原因。
+      在 Linux（WSL2 / Ubuntu 24.04、g++ 13.3、<code class="font-mono text-xs text-slate-300">-O2</code>）环境下，
+      对 10000 个独立计算任务分别执行串行基线与多线程并发运行：
+      所有线程数配置下的计算求和结果均与串行基线逐位一致，确认关闭阶段无任务丢失或重复执行。
     </p>
     <p class="mt-3 text-sm leading-relaxed text-slate-400">
-      另外三个让加速比不线性的原因：任务提交与 future 通信有开销（所以单线程反而比串行慢 6%）、
-      任务划分导致尾部负载不均、线程数超过可执行单元后只剩上下文切换开销。
+      实际吞吐受硬件核心/超线程（SMT）、任务粒度与负载类型（低 IPC 串行依赖链 vs 内存密集型）影响很大：
+      任务过轻时 <code class="font-mono text-xs text-slate-300">Submit</code> 与 <code class="font-mono text-xs text-slate-300">future</code>
+      通信开销反而会让单线程略慢于串行；线程数超过可执行单元后也会出现上下文切换开销。
+      因此这里重点展示正确性与一致性校验，而非拿特定合成负载的绝对加速比作为通用结论。
     </p>
   </section>
 

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>C++ 并发教室 · 读懂你手上这个项目</title>
+<title>C++ 并发交互演示 · 线程池与有界阻塞队列</title>
 <style>
 :root{
   --ink:#1b2333; --muted:#64748b; --line:#e6e8ec; --bg:#f7f8fa; --card:#fff;
@@ -196,13 +196,43 @@ code{background:#f1f5f9;border-radius:5px;padding:1px 5px;font-size:12.5px;
 .qexp.show{display:block}
 footer{max-width:1180px;margin:0 auto;padding:0 16px 70px;color:var(--muted);font-size:13px}
 kbd{background:#fff;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;font:12px/1.5 ui-monospace,Consolas,monospace}
+
+/* 与主站暗黑极简主题保持一致 */
+:root{
+  --ink:#d7dee8; --muted:#94a3b8; --line:#1a2230; --bg:#0b0f14; --card:#111721;
+  --indigo:#6ea8fe; --violet:#9ec5ff;
+  --ok:#34d399; --okbg:rgba(16,185,129,.12); --okline:rgba(52,211,153,.35);
+  --bad:#f87171; --badbg:rgba(248,113,113,.12); --badline:rgba(248,113,113,.35);
+  --warn:#fbbf24; --warnbg:rgba(251,191,36,.12); --warnline:rgba(251,191,36,.35);
+}
+body{background:var(--bg);color:var(--ink)}
+.nav{background:rgba(11,15,20,.88);border-bottom-color:var(--line)}
+.nav a,.field,.btn,.seg,.slot,.thread,.counter,.v{background:#0f151f;color:var(--ink);border-color:var(--line)}
+.nav a:hover,.btn:hover{border-color:#2a3546;color:var(--violet)}
+.card{background:var(--card);border-color:var(--line);box-shadow:none}
+.card>h2 .no,.chip,.seg button.on{background:rgba(110,168,254,.14);color:var(--violet)}
+.seg button{color:var(--muted)}
+.btn.primary{background:#2563eb;border-color:#3b82f6;color:#fff}
+.btn.primary:hover{background:#1d4ed8;color:#fff}
+code{background:#1a2230;color:#cfe3ff}
+.qbox{background:#0d131c;border-color:var(--line)}
+.slot{border-color:#2a3546;color:#475569}
+.thread span{color:#cbd5e1}
+.thread.busy{border-color:rgba(110,168,254,.45);background:rgba(110,168,254,.12)}
+.banner{background:#131b28;border-left-color:var(--indigo);color:#cbd5e1}
+.banner.bad{background:var(--badbg);color:#fecaca}
+.banner.ok{background:var(--okbg);color:#a7f3d0}
+.top-back{display:inline-flex;align-items:center;gap:6px;margin-bottom:10px;font-size:12.5px;color:#94a3b8;text-decoration:none}
+.top-back:hover{color:#9ec5ff}
+
 </style>
 </head>
 <body>
 
 <header>
-  <h1>C++ 并发教室 · 读懂你手上这个项目</h1>
-  <p>你的仓库 <code>Cpp-Backend-Learning</code> 里全部并发知识，拆成 6 块。每一块都能动手点，点完再回去看代码。</p>
+  <a class="top-back" href="/my-portfolio/projects/cpp-thread-pool/">← 返回 C++17 线程池与阻塞队列</a>
+  <h1>C++ 并发交互演示 · 线程池与有界阻塞队列</h1>
+  <p>将有界阻塞队列与线程池的核心并发机制拆解为 6 个可交互实验模块，配合源码与单元测试理解锁、条件变量与关闭语义。</p>
 </header>
 
 <nav class="nav">
@@ -261,7 +291,7 @@ kbd{background:#fff;border:1px solid var(--line);border-bottom-width:2px;border-
   <h2><span class="no">1</span>舞台：亲眼看它跑，也亲眼看它卡住</h2>
   <p class="sub">
     左边生产者往队列放，右边消费者从队列取。队列满了生产者睡，队列空了消费者睡。
-    <b>试着永远不点"关闭队列"</b>，你会看到程序进入永久阻塞——就是你昨天按 <kbd>Ctrl</kbd>+<kbd>C</kbd> 的那一次。
+    <b>试着永远不点"关闭队列"</b>，你会看到消费者线程进入永久阻塞——这也是并发程序里常见的「进程不报错也不退出」现象。
   </p>
 
   <div class="ctl">
@@ -899,7 +929,7 @@ var QUIZ = [
     q: '生产者全部结束后忘了调用 Close()，会发生什么？',
     opts: ['程序自动退出', '消费者抛异常', '消费者永远阻塞在 wait 上，进程不退出、CPU 接近 0%', '队列里的数据丢失'],
     a: 2,
-    exp: '这就是你昨天用 Ctrl+C 杀掉的那个现象。消费者等的是"有数据或已关闭"，两件事都不会再发生，所以永久阻塞。'
+    exp: '这就是忘记关闭队列导致的典型永久阻塞现象。消费者等的是"有数据或已关闭"，两件事都不会再发生。'
   },
   {
     q: 'Close() 里为什么必须用 notify_all()？',

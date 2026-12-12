@@ -1,4 +1,4 @@
-﻿---
+---
 import { getCollection } from 'astro:content';
 import Layout from '../components/Layout.astro';
 import { site } from '../config';
@@ -17,7 +17,7 @@ const updated = dates.sort().at(-1)?.slice(0, 10) ?? '';
 const fmt = (d: Date) => d.toISOString().slice(0, 10);
 ---
 
-<Layout description="计算机科学与技术专业大二：算法题的错误复盘，以及几个自己写的工具。">
+<Layout description="计算机科学与技术专业大二：AI 应用工作流、C++ 并发组件与算法错题复盘。">
   <!-- 首屏：身份与两类内容，结论交给后面的数据 -->
   <section class="border-b border-ink-800/70 pb-8">
     <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
@@ -53,7 +53,7 @@ const fmt = (d: Date) => d.toISOString().slice(0, 10);
         全部 {works.length} 个 →
       </a>
     </div>
-    <p class="mt-1 text-xs text-slate-500">按时间倒序。每条下面的一行数据可以在对应页面复现。</p>
+    <p class="mt-1 text-xs text-slate-500">每条下面的一行数据可以在对应页面或仓库复现。</p>
 
     <ol class="mt-6 divide-y divide-ink-800/70 border-y border-ink-800/70">
       {
@@ -78,8 +78,18 @@ const fmt = (d: Date) => d.toISOString().slice(0, 10);
               <span class="text-slate-600">数据　</span>{work.evidence}
             </p>
 
-            <div class="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-600">
+            <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-600">
               {work.tags.map((tag) => <span>#{tag}</span>)}
+              {work.repoUrl && (
+                <a
+                  href={work.repoUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  class="ml-auto text-slate-500 transition-colors hover:text-accent-soft"
+                >
+                  GitHub 源码 ↗
+                </a>
+              )}
             </div>
           </li>
         ))
@@ -128,7 +138,7 @@ const fmt = (d: Date) => d.toISOString().slice(0, 10);
     <h2 class="text-base font-semibold text-slate-100">能做什么</h2>
     <p class="mt-1 text-xs text-slate-500">按「手写过、跑通过」收录，不是熟练度排名。</p>
 
-    <div class="mt-6 grid gap-px overflow-hidden rounded-xl border border-ink-800 bg-ink-800 sm:grid-cols-3">
+    <div class="mt-6 grid gap-px overflow-hidden rounded-xl border border-ink-800 bg-ink-800 sm:grid-cols-2">
       {
         capabilities.map((group) => (
           <div class="bg-ink-950 p-4">
@@ -148,6 +158,9 @@ const fmt = (d: Date) => d.toISOString().slice(0, 10);
   <!-- 联系 -->
   <section class="mt-12 border-t border-ink-800/70 pt-6">
     <h2 class="text-base font-semibold text-slate-100">联系</h2>
+    <p class="mt-1 text-xs text-slate-500">
+      目前在寻找 AI 应用开发实习机会，欢迎通过邮箱或 GitHub 联系。
+    </p>
     <div class="mt-4 flex flex-wrap gap-x-8 gap-y-3 text-xs">
       {
         site.email && (

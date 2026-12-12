@@ -1,0 +1,207 @@
+---
+import Layout from '../../components/Layout.astro';
+import ContractWorkflowDemo from '../../components/ContractWorkflowDemo.tsx';
+import { withBase } from '../../lib/paths';
+
+const REPO_URL = 'https://github.com/zxh-350/contract-archive-workflow';
+
+const stages = [
+  {
+    step: '01',
+    name: 'ZIP 安全解压',
+    detail: '校验 Zip Slip 路径穿越并隔离临时工作目录，处理结束后自动清理，避免压缩包污染宿主机路径。',
+  },
+  {
+    step: '02',
+    name: '文本层与关键页提取',
+    detail: '优先用 pypdf 读取文本层并按关键页截断控制上下文；扫描件预留可插拔 OCR（RapidOCR）兜底。',
+  },
+  {
+    step: '03',
+    name: '本地 DeepSeek 结构化分类',
+    detail: '通过本地 Ollama 调用 DeepSeek，结合 Pydantic / JSON Schema 约束输出类别与字段，带重试与启发式兜底。',
+  },
+  {
+    step: '04',
+    name: '确定性合规规则校验',
+    detail: '用可测试的确定性规则检查四类归档完整性，以及缺签章、日期模糊、审批金额不一致、缺附件四类异常。',
+  },
+  {
+    step: '05',
+    name: 'Human-in-the-Loop 复核导出',
+    detail: '系统只负责定位异常与给出摘录依据，最终放行或退回由人工在 Web 面板确认，并导出 JSON / Markdown 报告。',
+  },
+];
+
+const decisions = [
+  {
+    label: 'AI 工作流，而非自主 Agent',
+    body: '归档和合规检查要求结果稳定、可审计。把大模型限定在「文档分类与关键字段抽取」，把缺失项与金额比对交给确定性规则脚本，避免不可控幻觉。',
+  },
+  {
+    label: '本地化部署与隐私隔离',
+    body: '合同档案包含敏感商业与报价信息，不能直接上传公有云 API。推理默认走本地 Ollama（127.0.0.1），数据不出内网。',
+  },
+  {
+    label: '系统定位 + 人工复核',
+    body: '不做高风险全自动审批，而是将高频重复翻查压缩为结构化异常清单，让人工把精力集中在高危异常（缺章、金额冲突）的最终裁决上。',
+  },
+  {
+    label: '可离线评测与安全单测',
+    body: '配套合成样本生成脚本、离线评测脚本和单元测试，改 Prompt 或规则后可立刻回归验证分类准确率与异常召回率。',
+  },
+];
+
+const evalRows = [
+  { metric: '合成评测集文档分类', result: '11 / 11 (100.0%)', note: '覆盖 4 类标准文档（合同 / 合同审批 / 信用中国 / 附件）' },
+  { metric: '4 类合规异常检出', result: 'TP=4 · FP=0 · FN=0', note: '缺签章、日期模糊、审批金额冲突、缺附件全命中' },
+  { metric: '自动化单元测试', result: '5 / 5 通过', note: '含 Zip Slip 路径穿越拦截与 FastAPI 上传/复核闭环' },
+];
+
+const limits = [
+  '当前网页端沙盒使用脱敏合成数据在浏览器内模拟流水线，不执行真实 PDF/OCR 与本地模型推理；完整运行需在本地启动 GitHub 仓库。',
+  '真实历史扫描件在低清晰度、印章压字、表格歪斜或手写日期场景下，上游 OCR 识别质量仍会直接影响下游字段抽取精度。',
+  '当前规则引擎面向固定的 4 类归档目录（合同、合同审批、信用中国、附件），扩展到其他合同体系时需要补充对应的 Schema 与校验规则。',
+  '复杂法律条款的语义风险与违约责任审查不在本工作流覆盖范围内，仍需专业法务或人工复核兜底。',
+];
+---
+
+<Layout
+  title="合同档案智能归档与合规预检"
+  description="面向隐私敏感文档的本地化 AI 归档与合规预检工作流：文本/OCR 提取、本地 DeepSeek 结构化分类、确定性规则校验与 Human-in-the-Loop 人工复核。"
+>
+  <nav class="text-xs text-slate-500">
+    <a class="hover:text-slate-300" href={withBase('/projects')}>← 作品</a>
+  </nav>
+
+  <header class="mt-4">
+    <h1 class="text-xl font-semibold text-slate-100 sm:text-2xl">
+      合同档案智能归档与合规预检
+    </h1>
+    <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+      <time datetime="2026-09">2026-09</time>
+      <span class="rounded bg-ink-800 px-2 py-0.5 text-slate-400">AI 工作流</span>
+      <span class="rounded border border-ink-800 px-1.5 py-0.5">可演示</span>
+      <span>#Python</span><span>#FastAPI</span><span>#Ollama</span><span>#Pydantic</span><span>#Human-in-the-Loop</span>
+    </div>
+    <p class="mt-3 text-sm leading-relaxed text-slate-400">
+      面向隐私敏感文档的本地化 AI 归档与合规预检流水线。将非结构化合同压缩包自动分类重命名为
+      <b class="text-slate-300">合同 / 合同审批 / 信用中国 / 附件</b>四类，输出缺件清单与异常定位，
+      并交由人工复核确认。
+    </p>
+    <div class="mt-4 flex flex-wrap items-center gap-3">
+      <a
+        href="#sandbox"
+        class="inline-flex items-center gap-2 rounded-lg border border-accent/50 bg-accent/10 px-4 py-2 text-sm text-accent-soft transition-colors hover:bg-accent/20"
+      >
+        ▶ 体验在线交互沙盒
+      </a>
+      <a
+        href={REPO_URL}
+        target="_blank"
+        rel="noreferrer"
+        class="inline-flex items-center gap-2 rounded-lg border border-ink-700 bg-ink-900/60 px-4 py-2 text-sm text-slate-300 transition-colors hover:border-accent/50 hover:text-accent-soft"
+      >
+        GitHub 源码（FastAPI + Ollama）↗
+      </a>
+    </div>
+    <p class="mt-4 rounded-lg border border-ink-800 bg-ink-900/60 p-3 text-xs leading-relaxed text-slate-400">
+      <span class="text-slate-300">脱敏与运行说明：</span>
+      本页面与公开仓库均为脱敏复现版，所有样例企业名称、编号与金额均为合成数据。
+      下方在线沙盒在浏览器端纯前端模拟运行；完整本地推理、PDF 提取与 FastAPI 复核服务请见 GitHub 仓库。
+    </p>
+  </header>
+
+  <section class="mt-8">
+    <h2 class="text-base font-semibold text-slate-100">五阶段流水线架构</h2>
+    <p class="mt-2 text-sm leading-relaxed text-slate-400">
+      用「确定性工程壳 + 局部模型能力」拆解文档归档任务，每个阶段输入输出都有明确 Schema，方便单测与定位失败点：
+    </p>
+    <ol class="mt-4 space-y-2.5">
+      {
+        stages.map((s) => (
+          <li class="flex gap-3 rounded-lg border border-ink-800 bg-ink-900/40 p-3">
+            <span class="font-mono text-xs text-accent-soft">{s.step}</span>
+            <div>
+              <p class="text-sm font-medium text-slate-200">{s.name}</p>
+              <p class="mt-1 text-xs leading-relaxed text-slate-400">{s.detail}</p>
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+  </section>
+
+  <section class="mt-8">
+    <h2 class="text-base font-semibold text-slate-100">四个关键工程取舍</h2>
+    <div class="mt-3 grid gap-3 sm:grid-cols-2">
+      {
+        decisions.map((d) => (
+          <div class="rounded-lg border border-ink-800 bg-ink-900/40 p-3.5">
+            <p class="text-xs font-medium text-slate-300">{d.label}</p>
+            <p class="mt-1.5 text-sm leading-relaxed text-slate-400">{d.body}</p>
+          </div>
+        ))
+      }
+    </div>
+  </section>
+
+  <section id="sandbox" class="mt-10 scroll-mt-20">
+    <h2 class="text-base font-semibold text-slate-100">在线交互式沙盒</h2>
+    <p class="mt-2 text-sm leading-relaxed text-slate-400">
+      内置 3 组脱敏合成合同包（完整合规、缺签章与缺件、审批金额冲突）。可切换样例预览提取文本、运行流水线、查看结构化 JSON，并在人工复核面板修改处理结论后一键导出 Markdown 报告。
+    </p>
+    <div class="mt-4">
+      <ContractWorkflowDemo client:load />
+    </div>
+  </section>
+
+  <section class="mt-10">
+    <h2 class="text-base font-semibold text-slate-100">离线评测、测试与本地复现</h2>
+    <p class="mt-2 text-sm leading-relaxed text-slate-400">
+      以下指标均来自公开仓库的合成评测集与自动化单测脚本（非真实业务线上全量数据），拉取仓库后可直接复现：
+    </p>
+    <div class="mt-3 overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="border-b border-ink-800 text-left text-xs text-slate-500">
+            <th class="py-2 pr-4 font-normal">验证项</th>
+            <th class="py-2 pr-4 font-normal">结果</th>
+            <th class="py-2 font-normal">覆盖说明</th>
+          </tr>
+        </thead>
+        <tbody>
+          {
+            evalRows.map((row) => (
+              <tr class="border-b border-ink-800/60">
+                <td class="py-2.5 pr-4 text-slate-300">{row.metric}</td>
+                <td class="py-2.5 pr-4 font-mono text-xs text-accent-soft">{row.result}</td>
+                <td class="py-2.5 text-xs text-slate-400">{row.note}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <div class="mt-4 rounded-lg border border-ink-800 bg-ink-900/40 p-4">
+      <p class="font-mono text-xs leading-relaxed text-slate-300">
+        git clone {REPO_URL}.git &amp;&amp; cd contract-archive-workflow<br />
+        pip install -r requirements.txt<br />
+        python scripts/generate_samples.py &amp;&amp; python scripts/run_eval.py<br />
+        python -m unittest discover -s tests -v<br />
+        uvicorn src.server:app --reload
+      </p>
+    </div>
+  </section>
+
+  <section class="mt-10 rounded-xl border border-amber-500/30 bg-amber-500/5 p-4">
+    <h2 class="text-base font-semibold text-amber-200">已知局限与边界</h2>
+    <ul class="mt-3 space-y-2 text-sm leading-relaxed text-amber-100/80">
+      {limits.map((item) => <li>• {item}</li>)}
+    </ul>
+    <p class="mt-3 text-xs text-amber-200/70">
+      在文档合规这类容错率低的场景里，把 AI 的能力边界和人工兜底机制写清楚，比追求表面全自动更重要。
+    </p>
+  </section>
+</Layout>
