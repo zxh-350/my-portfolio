@@ -21,80 +21,73 @@
 
 :root,
 :root[data-theme="linear"] {
-  --color-ink-950: #090c10;
-  --color-ink-900: #10151d;
-  --color-ink-800: #1e2736;
-  --color-ink-700: #314056;
-  --color-accent: #6ea8fe;
-  --color-accent-soft: #9ec5ff;
-
-  --text-body: #d9e1ec;
-  --text-strong: #f3f6fb;
-  --surface-card: color-mix(in srgb, var(--color-ink-900) 72%, transparent);
-  --surface-card-hover: color-mix(in srgb, var(--color-ink-900) 95%, transparent);
-  --surface-subtle: color-mix(in srgb, var(--color-ink-900) 48%, transparent);
+  --color-ink-950: #0b0c10;
+  --color-ink-900: #11131a;
+  --color-ink-800: #1f2430;
+  --color-ink-700: #32394a;
+  --color-accent: #7aa2f7;
+  --color-accent-soft: #a6c1fb;
+  --text-strong: #f2f4f8;
+  --text-body: #b8c0cf;
+  --surface-card: color-mix(in srgb, #12151d 82%, transparent);
+  --surface-card-hover: color-mix(in srgb, #171b26 96%, transparent);
+  --surface-subtle: color-mix(in srgb, #0e1016 72%, transparent);
   --card-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.06);
-  --card-shadow-hover: 0 10px 30px -12px rgba(0, 0, 0, 0.65),
-    0 0 0 1px color-mix(in srgb, var(--color-accent) 28%, transparent);
-  --radius-card: 0.875rem;
-  --radius-sm: 0.5rem;
+  --card-shadow-hover: 0 16px 36px -22px rgba(0, 0, 0, 0.85), 0 0 0 1px color-mix(in srgb, var(--color-accent) 26%, transparent);
+  --radius-card: 1rem;
+  --radius-sm: 0.625rem;
   --radius-pill: 9999px;
-  --status-dot: #34d399;
+  --status-dot: #4ade80;
   --btn-primary-bg: var(--color-accent);
-  --btn-primary-text: #06101f;
+  --btn-primary-text: #08101e;
   --btn-primary-hover: var(--color-accent-soft);
 }
 
+/* `swiss` upgraded to Paper Light (daytime-friendly editorial contrast) */
 :root[data-theme="swiss"] {
-  /* 瑞士编辑部风：白底深字、锐利直角、细网格线 */
-  --color-ink-950: #f8f9fb;
+  --color-ink-950: #faf9f6;
   --color-ink-900: #ffffff;
-  --color-ink-800: #e2e5ea;
-  --color-ink-700: #c3c8d1;
-  --color-accent: #111827;
-  --color-accent-soft: #2563eb;
-
-  --text-body: #3f4753;
-  --text-strong: #0b1017;
+  --color-ink-800: #e4e4e7;
+  --color-ink-700: #d4d4d8;
+  --color-accent: #2563eb;
+  --color-accent-soft: #3b82f6;
+  --text-strong: #18181b;
+  --text-body: #474750;
   --surface-card: #ffffff;
-  --surface-card-hover: #f4f6f9;
-  --surface-subtle: #f1f3f7;
+  --surface-card-hover: #f8fafc;
+  --surface-subtle: #f3f2ee;
   --card-highlight: none;
-  --card-shadow-hover: 0 0 0 1px rgba(15, 23, 42, 0.35);
-  --radius-card: 0.125rem;
-  --radius-sm: 0.125rem;
-  --radius-pill: 0.125rem;
-  --status-dot: #ea580c;
-  --btn-primary-bg: #111827;
+  --card-shadow-hover: 0 12px 28px -18px rgba(24, 24, 27, 0.14), 0 0 0 1px color-mix(in srgb, var(--color-accent) 28%, transparent);
+  --radius-card: 0.875rem;
+  --radius-sm: 0.5rem;
+  --radius-pill: 9999px;
+  --status-dot: #059669;
+  --btn-primary-bg: #2563eb;
   --btn-primary-text: #ffffff;
-  --btn-primary-hover: #374151;
+  --btn-primary-hover: #1d4ed8;
 }
 
+/* `warm` with fixed warm-charcoal surface (no more #10151d cold blue fallback) */
 :root[data-theme="warm"] {
   --color-ink-950: #12100e;
-  --color-ink-900: #1b1814;
+  --color-ink-900: #1a1714;
   --color-ink-800: #2e2822;
   --color-ink-700: #493f35;
-  --color-accent: #e5a567;
-  --color-accent-soft: #f5c99b;
-
-  --text-body: #dfd8cf;
-  --text-strong: #faf6f0;
-  /* 直接写死 rgba 而不用 color-mix：
-     Tailwind 编译 color-mix() 时会用 @theme 的默认值算一个静态回退值，
-     导致 warm 主题的卡片底色回退成 linear 的 #10151d。 */
-  --surface-card: rgba(27, 24, 20, 0.78);
-  --surface-card-hover: rgba(27, 24, 20, 0.98);
-  --surface-subtle: rgba(27, 24, 20, 0.5);
-  --card-highlight: inset 0 1px 0 rgba(255, 234, 208, 0.07);
-  --card-shadow-hover: 0 12px 32px -14px rgba(0, 0, 0, 0.72),
-    0 0 0 1px color-mix(in srgb, var(--color-accent) 32%, transparent);
-  --radius-card: 1.125rem;
+  --color-accent: #e0a365;
+  --color-accent-soft: #f0be88;
+  --text-strong: #f6f1ea;
+  --text-body: #cfc5b8;
+  --surface-card: color-mix(in srgb, #1a1714 86%, transparent);
+  --surface-card-hover: color-mix(in srgb, #241f1a 96%, transparent);
+  --surface-subtle: color-mix(in srgb, #15120f 75%, transparent);
+  --card-highlight: inset 0 1px 0 rgba(235, 205, 165, 0.06);
+  --card-shadow-hover: 0 16px 36px -22px rgba(0, 0, 0, 0.85), 0 0 0 1px color-mix(in srgb, var(--color-accent) 26%, transparent);
+  --radius-card: 1rem;
   --radius-sm: 0.625rem;
   --radius-pill: 9999px;
-  --status-dot: #e5a567;
+  --status-dot: #4ade80;
   --btn-primary-bg: var(--color-accent);
-  --btn-primary-text: #1c130b;
+  --btn-primary-text: #1a1209;
   --btn-primary-hover: var(--color-accent-soft);
 }
 
@@ -335,50 +328,6 @@ body::after {
 }
 
 /* ==========================================================================
-   鼠标跟随柔光：给卡片加 class="spotlight" 即生效
-   坐标由 Layout 里的 pointermove 写入 --mx / --my
-   ========================================================================== */
-.spotlight {
-  position: relative;
-  overflow: hidden;
-}
-
-.spotlight::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  border-radius: inherit;
-  opacity: 0;
-  background: radial-gradient(
-    260px circle at var(--mx, 50%) var(--my, 50%),
-    color-mix(in srgb, var(--color-accent) 13%, transparent),
-    transparent 72%
-  );
-  transition: opacity 280ms ease;
-  z-index: 1;
-}
-
-.spotlight:hover::after {
-  opacity: 1;
-}
-
-/* 浅色主题下柔光要更淡，否则在白底上像脏污 */
-:root[data-theme="swiss"] .spotlight::after {
-  background: radial-gradient(
-    260px circle at var(--mx, 50%) var(--my, 50%),
-    color-mix(in srgb, var(--color-accent-soft) 9%, transparent),
-    transparent 72%
-  );
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .spotlight::after {
-    display: none;
-  }
-}
-
-/* ==========================================================================
    正文排版：Markdown 详情页直接生效，不装 typography 插件
    ========================================================================== */
 .prose-note {
@@ -462,4 +411,66 @@ body::after {
   border: 1px solid var(--color-ink-800);
   padding: 0.45rem 0.6rem;
   text-align: left;
+}
+
+/* ==========================================================================
+   v4：柔光与预览框
+   ========================================================================== */
+/* Soft pointer-following radial glow (aligned to --color-accent) */
+.spotlight {
+  position: relative;
+  overflow: hidden;
+}
+.spotlight::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: 0;
+  background: radial-gradient(
+    280px circle at var(--mx, 50%) var(--my, 50%),
+    color-mix(in srgb, var(--color-accent) 13%, transparent),
+    transparent 72%
+  );
+  transition: opacity 0.28s ease;
+  z-index: 1;
+}
+.spotlight:hover::after {
+  opacity: 1;
+}
+:root[data-theme="swiss"] .spotlight::after {
+  background: radial-gradient(
+    280px circle at var(--mx, 50%) var(--my, 50%),
+    color-mix(in srgb, var(--color-accent) 8%, transparent),
+    transparent 72%
+  );
+}
+@media (prefers-reduced-motion: reduce) {
+  .spotlight::after { display: none; }
+}
+
+/* Minimalist macOS-style preview frame for flagship cards */
+.mockup-window {
+  background: var(--color-ink-900);
+  border: 1px solid var(--color-ink-800);
+  border-radius: 12px;
+  overflow: hidden;
+}
+.mockup-bar {
+  background: var(--surface-subtle);
+  border-bottom: 1px solid var(--color-ink-800);
+  padding: 9px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.mockup-dots span {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--color-ink-700);
+  margin-right: 5px;
 }

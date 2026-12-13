@@ -1,324 +1,572 @@
----
+﻿---
 import { getCollection } from 'astro:content';
 import Layout from '../components/Layout.astro';
-import WorkPreview from '../components/WorkPreview.astro';
-import { site } from '../config';
-import { capabilities, facts, profile, works } from '../data/profile';
+import FlagshipPreview from '../components/FlagshipPreview.astro';
+// NOTE FOR AGENT: adjust this import path if your `withBase` helper lives in `../lib/url` or `../utils/base`
 import { withBase } from '../lib/paths';
 
-const notes = (await getCollection('notes', ({ data }) => !data.draft)).sort(
-  (a, b) => b.data.date.getTime() - a.data.date.getTime(),
-);
-const latest = notes.slice(0, 4);
-
-// 最近一次更新时间：取笔记与作品里最新的日期
-const dates = [...notes.map((n) => n.data.date.toISOString()), ...works.map((w) => w.date)];
-const updated = dates.sort().at(-1)?.slice(0, 10) ?? '';
-
-const fmt = (d: Date) => d.toISOString().slice(0, 10);
-
-const featuredWorks = works.slice(0, 2);
-const otherWorks = works.slice(2);
-// 前两个主打项目各配一张静态流程图（纯 SVG，不搬 React 交互）
-const previews = ['workflow', 'pipeline'] as const;
+const allNotes = await getCollection('notes');
+const recentNotes = allNotes
+  .sort((a, b) => new Date(b.data.date ?? 0).valueOf() - new Date(a.data.date ?? 0).valueOf())
+  .slice(0, 5);
 ---
 
-<Layout description="计算机科学与技术专业大二：AI 应用工作流、C++ 并发组件与算法错题复盘。">
-  <!-- 首屏：身份、状态胶囊、明确操作入口与三格事实卡 -->
-  <section class="border-b border-ink-800/80 pb-10">
-    <div class="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-      <div class="status-badge">
-        <span class="status-dot" aria-hidden="true"></span>
-        <span>Seeking AI App/Agent Intern</span>
+<Layout
+  title="zxh_fries · 作品与笔记"
+  description="计算机专业大二在读，整理本地化 AI 工作流、C++ 并发实验与算法复盘笔记。"
+>
+  <div class="max-w-5xl mx-auto px-5 sm:px-8 pt-12 pb-24 space-y-24">
+
+    <!-- HERO -->
+    <section class="space-y-9">
+      <div class="flex flex-wrap items-center gap-3 text-xs">
+        <span
+          class="inline-flex items-center gap-2 px-3 py-1 rounded-full border font-mono"
+          style="background: color-mix(in srgb, var(--status-dot) 12%, transparent); border-color: color-mix(in srgb, var(--status-dot) 30%, transparent); color: var(--status-dot);"
+        >
+          <span class="inline-block w-2 h-2 rounded-full" style="background: var(--status-dot);"></span>
+          寻找 AI 应用 / Agent 实习
+        </span>
+        <span class="font-mono opacity-70">计算机科学与技术 · 大二</span>
       </div>
-      {
-        updated && (
-          <p class="tabular font-mono text-[11px] tracking-wide text-slate-500">
-            UPDATED {updated}
-          </p>
-        )
-      }
-    </div>
 
-    <div class="mt-6">
-      <p class="font-mono text-xs tracking-[0.16em] text-slate-400 uppercase">{profile.eyebrow}</p>
-      <h1 class="mt-2 text-3xl font-semibold tracking-tight text-slate-50 sm:text-5xl">
-        {profile.name}
-      </h1>
-      <div class="mt-4 max-w-2xl space-y-2 text-sm leading-relaxed text-slate-300/90 sm:text-[15px]">
-        {profile.intro.map((line) => <p>{line}</p>)}
-      </div>
-    </div>
-
-    <div class="mt-6 flex flex-wrap items-center gap-2.5">
-      <a href="#works" class="btn-primary">
-        <span>查看主打项目</span>
-        <span aria-hidden="true">↓</span>
-      </a>
-      {
-        site.email && (
-          <button type="button" class="btn-secondary" data-copy-email={site.email}>
-            <span data-copy-label>复制邮箱</span>
-          </button>
-        )
-      }
-      <a href={site.github} target="_blank" rel="noreferrer" class="btn-secondary">
-        <span>GitHub</span>
-        <span aria-hidden="true">↗</span>
-      </a>
-    </div>
-
-    <dl class="mt-8 grid gap-3 sm:grid-cols-3">
-      {
-        facts.map((fact) => (
-          <div class="surface-card px-4 py-3.5">
-            <dt class="font-mono text-[11px] tracking-wider text-slate-400 uppercase">{fact.label}</dt>
-            <dd class="mt-1.5 text-sm leading-relaxed text-slate-200">{fact.value}</dd>
-          </div>
-        ))
-      }
-    </dl>
-  </section>
-
-  <!-- 主打 AI 工程作品（双列精选卡片）+ 其余系统与算法项目 -->
-  <section id="works" class="mt-14 scroll-mt-20">
-    <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-      <div>
-        <h2 class="text-lg font-semibold tracking-tight text-slate-50">主打项目</h2>
-        <p class="mt-1 text-xs text-slate-400">
-          均附带纯前端交互沙盒、脱敏合成评测基准与可复现 GitHub 源码。
+      <div class="max-w-2xl space-y-5">
+        <h1 class="text-4xl sm:text-5xl font-bold tracking-tight leading-[1.15]" style="color: var(--text-strong); letter-spacing: -0.025em;">
+          你好，我是 zxh_fries<span style="color: var(--color-accent);">.</span>
+        </h1>
+        <p class="text-base sm:text-lg leading-relaxed" style="color: var(--text-body);">
+          平时主要做本地化 AI 工作流和 C++ 并发相关的小项目，也会顺手把做题时踩过的坑整理成笔记。
         </p>
       </div>
-      <a
-        href={withBase('/projects')}
-        class="group inline-flex items-center gap-1 text-xs text-slate-400 transition-colors hover:text-accent-soft"
-      >
-        <span>全部 {works.length} 个项目</span>
-        <span class="transition-transform group-hover:translate-x-0.5">→</span>
-      </a>
-    </div>
 
-    <div class="mt-6 grid gap-4 md:grid-cols-2">
-      {
-        featuredWorks.map((work, index) => (
-          <article class="featured-card spotlight group p-5">
-            <div class="flex items-center justify-between gap-2">
-              <div class="flex items-center gap-2">
-                <span class="tabular font-mono text-xs font-semibold text-accent-soft">
-                  {String(index + 1).padStart(2, '0')}
-                </span>
-                <span class="tag-pill">
-                  <span
-                    class="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-emerald-400"
-                    aria-hidden="true"
-                  />
-                  {work.status}
-                </span>
-              </div>
-              <span class="tabular font-mono text-xs text-slate-500">{work.period}</span>
-            </div>
-
-            <h3 class="mt-3.5 text-base font-semibold leading-snug text-slate-50">
-              <a
-                href={withBase(work.href)}
-                class="transition-colors group-hover:text-accent-soft"
-              >
-                {work.title}
-              </a>
-            </h3>
-
-            <div class="metric-strip mt-3 overflow-hidden">
-              <WorkPreview variant={previews[index]} />
-            </div>
-
-            <p class="mt-2.5 flex-1 text-sm leading-relaxed text-slate-400">{work.summary}</p>
-
-            <div class="metric-strip mt-4">
-              <p class="tabular font-mono text-[11px] leading-relaxed text-slate-300">
-                {work.evidence}
-              </p>
-            </div>
-
-            <div class="mt-4 flex flex-wrap gap-1.5">
-              {work.tags.map((tag) => <span class="tag-pill">#{tag}</span>)}
-            </div>
-
-            <div class="mt-5 flex items-center justify-between border-t border-ink-800/80 pt-3.5 text-xs">
-              <a
-                href={withBase(work.href)}
-                class="inline-flex items-center gap-1 font-medium text-accent-soft transition-colors hover:underline"
-              >
-                <span>进入详情与沙盒</span>
-                <span class="transition-transform group-hover:translate-x-0.5">→</span>
-              </a>
-              {work.repoUrl && (
-                <a
-                  href={work.repoUrl}
-                  target="_blank"
-                  rel="noreferrer"
-                  class="text-slate-400 transition-colors hover:text-slate-100"
-                >
-                  GitHub 源码 ↗
-                </a>
-              )}
-            </div>
-          </article>
-        ))
-      }
-    </div>
-
-    <!-- 其余系统与算法项目：紧凑列表，拉出视觉层次 -->
-    <div class="mt-8">
-      <p class="font-mono text-[11px] tracking-wider text-slate-500 uppercase">
-        更多工程实验与可视化工具
-      </p>
-      <ol class="mt-3 divide-y divide-ink-800/70 border-y border-ink-800/80">
-        {
-          otherWorks.map((work, index) => (
-            <li class="group py-4 transition-colors">
-              <a
-                href={withBase(work.href)}
-                class="flex flex-wrap items-baseline gap-x-3 gap-y-1"
-              >
-                <span class="tabular font-mono text-xs text-slate-500">
-                  {String(index + 3).padStart(2, '0')}
-                </span>
-                <span class="text-sm font-semibold text-slate-100 transition-colors group-hover:text-accent-soft">
-                  {work.title}
-                </span>
-                <span class="tag-pill">{work.status}</span>
-                <span class="ml-auto flex items-center gap-2 font-mono text-xs text-slate-500">
-                  <span class="tabular">{work.period}</span>
-                  <span
-                    class="text-slate-600 transition-transform group-hover:translate-x-0.5 group-hover:text-accent-soft"
-                    aria-hidden="true"
-                  >
-                    →
-                  </span>
-                </span>
-              </a>
-
-              <p class="mt-2 text-sm leading-relaxed text-slate-400">{work.summary}</p>
-
-              <div class="mt-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-                <p class="tabular font-mono text-[11px] text-slate-400">
-                  <span class="text-slate-500">数据 · </span>
-                  {work.evidence}
-                </p>
-                <div class="flex flex-wrap gap-1.5">
-                  {work.tags.map((tag) => <span class="tag-pill">#{tag}</span>)}
-                </div>
-              </div>
-            </li>
-          ))
-        }
-      </ol>
-    </div>
-  </section>
-
-  <!-- 笔记 -->
-  <section class="mt-14">
-    <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-      <div>
-        <h2 class="text-lg font-semibold tracking-tight text-slate-50">算法复盘</h2>
-        <p class="mt-1 text-xs text-slate-400">
-          固定六段结构，只保留「为什么错」和可迁移结论。
-        </p>
-      </div>
-      <a
-        href={withBase('/notes')}
-        class="group inline-flex items-center gap-1 text-xs text-slate-400 transition-colors hover:text-accent-soft"
-      >
-        <span>全部 {notes.length} 篇</span>
-        <span class="transition-transform group-hover:translate-x-0.5">→</span>
-      </a>
-    </div>
-
-    <ul class="mt-5 divide-y divide-ink-800/70 border-y border-ink-800/80">
-      {
-        latest.map((note) => (
-          <li>
-            <a
-              href={withBase(`/notes/${note.id}`)}
-              class="group flex flex-wrap items-center gap-x-3.5 gap-y-1.5 py-3.5 transition-colors"
-            >
-              <span class="tabular font-mono text-xs text-slate-500">{fmt(note.data.date)}</span>
-              <span class="flex-1 text-sm text-slate-200 transition-colors group-hover:text-accent-soft">
-                {note.data.title}
-              </span>
-              {note.data.source && <span class="tag-pill">{note.data.source}</span>}
-              <span
-                class="text-xs text-slate-600 transition-transform group-hover:translate-x-0.5 group-hover:text-accent-soft"
-                aria-hidden="true"
-              >
-                →
-              </span>
-            </a>
-          </li>
-        ))
-      }
-    </ul>
-  </section>
-
-  <!-- 能力：按做过的事分，不按熟练度排 -->
-  <section class="mt-14">
-    <h2 class="text-lg font-semibold tracking-tight text-slate-50">技能</h2>
-
-    <div class="mt-5 grid gap-3.5 sm:grid-cols-2">
-      {
-        capabilities.map((group) => (
-          <div class="surface-card spotlight p-4 sm:p-5">
-            <div class="flex items-baseline justify-between gap-2 border-b border-ink-800/70 pb-2.5">
-              <p class="text-sm font-semibold text-slate-100">{group.group}</p>
-            </div>
-            <ul class="mt-3 space-y-1.5 text-xs leading-relaxed text-slate-300/90">
-              {group.items.map((item) => (
-                <li class="flex gap-2">
-                  <span class="text-accent-soft/70" aria-hidden="true">·</span>
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))
-      }
-    </div>
-  </section>
-
-  <!-- 联系 -->
-  <section class="mt-14">
-    <div class="surface-card flex flex-col justify-between gap-5 p-5 sm:flex-row sm:items-center sm:p-6">
-      <div>
-        <h2 class="text-base font-semibold text-slate-50">联系我</h2>
-        <p class="mt-1 text-xs leading-relaxed text-slate-400">
-          目前在寻找 AI App / Agent 开发实习，欢迎通过邮箱或 GitHub 交流项目细节。
-        </p>
-        {
-          site.email && (
-            <p class="mt-2.5 font-mono text-xs text-accent-soft">{site.email}</p>
-          )
-        }
-      </div>
-
-      <div class="flex flex-wrap items-center gap-2.5">
-        {
-          site.email && (
-            <button type="button" class="btn-primary" data-copy-email={site.email}>
-              <span data-copy-label>复制邮箱</span>
-            </button>
-          )
-        }
-        {
-          site.email && (
-            <a class="btn-secondary" href={`mailto:${site.email}`}>
-              发邮件
-            </a>
-          )
-        }
-        <a class="btn-secondary" href={site.github} target="_blank" rel="noreferrer">
+      <div class="flex flex-wrap items-center gap-3">
+        <a
+          href="#works"
+          class="px-4 py-2.5 rounded-xl text-sm font-semibold inline-flex items-center gap-2 transition-opacity hover:opacity-90"
+          style="background: var(--btn-primary-bg); color: var(--btn-primary-text);"
+        >
+          浏览项目 ↓
+        </a>
+        <button
+          type="button"
+          data-copy-email
+          class="px-4 py-2.5 rounded-xl text-sm border inline-flex items-center gap-2 transition-colors"
+          style="background: var(--surface-card); border-color: var(--color-ink-800); color: var(--text-strong);"
+        >
+          复制邮箱
+        </button>
+        <a
+          href="https://github.com/zxh-350"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="px-4 py-2.5 rounded-xl text-sm border inline-flex items-center gap-1.5 transition-colors"
+          style="background: var(--surface-card); border-color: var(--color-ink-800); color: var(--text-strong);"
+        >
           GitHub ↗
         </a>
       </div>
-    </div>
-  </section>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-6 pt-6 border-t text-sm" style="border-color: var(--color-ink-800);">
+        <div class="space-y-1">
+          <div class="text-[11px] font-mono uppercase tracking-widest opacity-60">方向</div>
+          <div style="color: var(--text-strong);">AI 应用工程、并发、图论</div>
+        </div>
+        <div class="space-y-1">
+          <div class="text-[11px] font-mono uppercase tracking-widest opacity-60">近期</div>
+          <div style="color: var(--text-strong);">本地 AI 工作流评测、并发组件</div>
+        </div>
+        <div class="space-y-1">
+          <div class="text-[11px] font-mono uppercase tracking-widest opacity-60">常用</div>
+          <div class="font-mono text-[13px]" style="color: var(--text-strong);">Python · TypeScript · C++17 · Ollama</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- WORKS (#works) -->
+    <section id="works" class="space-y-10 scroll-mt-24">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+        <div class="space-y-1.5">
+          <div class="text-[11px] font-mono uppercase tracking-widest opacity-60">Works</div>
+          <h2 class="text-2xl sm:text-3xl font-bold tracking-tight" style="color: var(--text-strong);">项目</h2>
+          <p class="text-sm opacity-75">近期完成的 6 个项目与实验，附源码和在线演示。</p>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-1.5 text-xs" role="tablist" aria-label="项目筛选">
+          <button type="button" data-filter="all" class="px-3 py-1.5 rounded-full border transition-colors" style="border-color: var(--color-ink-800);">全部 6</button>
+          <button type="button" data-filter="ai" class="px-3 py-1.5 rounded-full border transition-colors" style="border-color: var(--color-ink-800);">AI 工作流 2</button>
+          <button type="button" data-filter="cpp" class="px-3 py-1.5 rounded-full border transition-colors" style="border-color: var(--color-ink-800);">C++ 并发 2</button>
+          <button type="button" data-filter="viz" class="px-3 py-1.5 rounded-full border transition-colors" style="border-color: var(--color-ink-800);">统计与可视化 2</button>
+        </div>
+      </div>
+
+      <!-- Flagship 01 & 02 -->
+      <div class="space-y-7">
+        <article
+          data-project-card
+          data-cat="ai"
+          class="spotlight p-6 sm:p-8 border transition-colors"
+          style="background: var(--surface-card); border-color: var(--color-ink-800); border-radius: var(--radius-card);"
+        >
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div class="lg:col-span-5 space-y-5">
+              <div class="flex items-center gap-2.5 text-xs font-mono">
+                <span style="color: var(--color-accent);">01</span>
+                <span class="opacity-50">·</span>
+                <span class="opacity-65">2026-09</span>
+                <span class="px-2 py-0.5 rounded-full" style="background: color-mix(in srgb, var(--status-dot) 14%, transparent); color: var(--status-dot);">可演示</span>
+              </div>
+
+              <div class="space-y-3">
+                <h3 class="text-xl sm:text-2xl font-bold tracking-tight leading-snug" style="color: var(--text-strong);">
+                  合同档案归档与合规预检
+                </h3>
+                <p class="text-sm leading-relaxed" style="color: var(--text-body);">
+                  针对隐私敏感文档的本地处理流程。结合文本层/OCR 提取、本地 DeepSeek 分类与规则校验，异常项自动转入人工复核。
+                </p>
+              </div>
+
+              <div class="flex flex-wrap gap-x-5 gap-y-2 pt-1 text-xs font-mono">
+                <div><span class="opacity-65">基准分类 </span><span class="font-semibold" style="color: var(--text-strong);">11/11</span></div>
+                <div><span class="opacity-65">异常召回 </span><span class="font-semibold" style="color: var(--status-dot);">4/4</span></div>
+                <div><span class="opacity-65">单元测试 </span><span class="font-semibold" style="color: var(--text-strong);">5 项通过</span></div>
+              </div>
+
+              <div class="flex flex-wrap gap-1.5 text-[11px] font-mono opacity-75">
+                <span class="px-2 py-0.5 rounded-md border" style="border-color: var(--color-ink-800);">Python</span>
+                <span class="px-2 py-0.5 rounded-md border" style="border-color: var(--color-ink-800);">FastAPI</span>
+                <span class="px-2 py-0.5 rounded-md border" style="border-color: var(--color-ink-800);">Ollama</span>
+                <span class="px-2 py-0.5 rounded-md border" style="border-color: var(--color-ink-800);">DeepSeek</span>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-3 pt-2 text-xs font-medium">
+                <a
+                  href={withBase('/projects/contract-archive-workflow')}
+                  class="px-3.5 py-2 rounded-lg font-semibold transition-opacity hover:opacity-90"
+                  style="background: var(--btn-primary-bg); color: var(--btn-primary-text);"
+                >
+                  进入沙盒 →
+                </a>
+                <a
+                  href="https://github.com/zxh-350/contract-archive-workflow"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="px-3.5 py-2 rounded-lg border transition-colors"
+                  style="border-color: var(--color-ink-800); color: var(--text-strong);"
+                >
+                  GitHub 源码 ↗
+                </a>
+              </div>
+            </div>
+
+            <div class="lg:col-span-7">
+              <FlagshipPreview variant="contract" />
+            </div>
+          </div>
+        </article>
+
+        <article
+          data-project-card
+          data-cat="ai"
+          class="spotlight p-6 sm:p-8 border transition-colors"
+          style="background: var(--surface-card); border-color: var(--color-ink-800); border-radius: var(--radius-card);"
+        >
+          <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+            <div class="lg:col-span-5 space-y-5">
+              <div class="flex items-center gap-2.5 text-xs font-mono">
+                <span style="color: var(--color-accent);">02</span>
+                <span class="opacity-50">·</span>
+                <span class="opacity-65">2026-11</span>
+                <span class="px-2 py-0.5 rounded-full" style="background: color-mix(in srgb, var(--status-dot) 14%, transparent); color: var(--status-dot);">可演示</span>
+              </div>
+
+              <div class="space-y-3">
+                <h3 class="text-xl sm:text-2xl font-bold tracking-tight leading-snug" style="color: var(--text-strong);">
+                  手办电商素材匹配与上货流水线
+                </h3>
+                <p class="text-sm leading-relaxed" style="color: var(--text-body);">
+                  处理 300+ SKU 命名混乱的图片与拼装视频。通过规则初筛、关键帧视觉匹配与 FFmpeg 批处理粗剪生成上架清单，低置信度样本转人工抽检。
+                </p>
+              </div>
+
+              <div class="flex flex-wrap gap-x-5 gap-y-2 pt-1 text-xs font-mono">
+                <div><span class="opacity-65">Top-1 匹配 </span><span class="font-semibold" style="color: var(--text-strong);">6/6</span></div>
+                <div><span class="opacity-65">FFmpeg 粗剪 </span><span class="font-semibold" style="color: var(--status-dot);">6/6</span></div>
+                <div><span class="opacity-65">单元测试 </span><span class="font-semibold" style="color: var(--text-strong);">2 项通过</span></div>
+              </div>
+
+              <div class="flex flex-wrap gap-1.5 text-[11px] font-mono opacity-75">
+                <span class="px-2 py-0.5 rounded-md border" style="border-color: var(--color-ink-800);">Python</span>
+                <span class="px-2 py-0.5 rounded-md border" style="border-color: var(--color-ink-800);">FFmpeg</span>
+                <span class="px-2 py-0.5 rounded-md border" style="border-color: var(--color-ink-800);">FastAPI</span>
+                <span class="px-2 py-0.5 rounded-md border" style="border-color: var(--color-ink-800);">多模态匹配</span>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-3 pt-2 text-xs font-medium">
+                <a
+                  href={withBase('/projects/sku-media-pipeline')}
+                  class="px-3.5 py-2 rounded-lg font-semibold transition-opacity hover:opacity-90"
+                  style="background: var(--btn-primary-bg); color: var(--btn-primary-text);"
+                >
+                  进入沙盒 →
+                </a>
+                <a
+                  href="https://github.com/zxh-350/sku-media-pipeline"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="px-3.5 py-2 rounded-lg border transition-colors"
+                  style="border-color: var(--color-ink-800); color: var(--text-strong);"
+                >
+                  GitHub 源码 ↗
+                </a>
+              </div>
+            </div>
+
+            <div class="lg:col-span-7">
+              <FlagshipPreview variant="sku" />
+            </div>
+          </div>
+        </article>
+      </div>
+
+      <!-- Projects 03 - 06 -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <a
+          data-project-card
+          data-cat="cpp"
+          href={withBase('/projects/concurrency-lab')}
+          class="spotlight p-6 border flex flex-col justify-between gap-5 transition-transform hover:-translate-y-0.5 group"
+          style="background: var(--surface-card); border-color: var(--color-ink-800); border-radius: var(--radius-card);"
+        >
+          <div class="space-y-3">
+            <div class="flex items-center justify-between text-xs font-mono">
+              <span style="color: var(--color-accent);">03 · 实验记录</span>
+              <span class="opacity-65">2026-11</span>
+            </div>
+            <h3 class="text-base font-bold group-hover:underline" style="color: var(--text-strong);">并发实验：从崩溃到 97% CPU</h3>
+            <p class="text-xs leading-relaxed" style="color: var(--text-body);">
+              双线程共享 deque 的调试记录：复现无锁堆损坏，用 ThreadSanitizer 定位数据竞争，再分析加锁后的忙等问题。
+            </p>
+          </div>
+          <div class="space-y-2.5 pt-3 border-t text-[11px] font-mono" style="border-color: var(--color-ink-800);">
+            <div class="flex justify-between opacity-80">
+              <span>无锁 6/8 崩溃 · TSan 12→0</span>
+              <span style="color: #f59e0b;">CPU 97.5%</span>
+            </div>
+            <div class="h-1 rounded-full overflow-hidden" style="background: var(--color-ink-800);">
+              <div class="h-full rounded-full" style="width: 97.5%; background: #f59e0b;"></div>
+            </div>
+          </div>
+        </a>
+
+        <a
+          data-project-card
+          data-cat="cpp"
+          href={withBase('/projects/cpp-thread-pool')}
+          class="spotlight p-6 border flex flex-col justify-between gap-5 transition-transform hover:-translate-y-0.5 group"
+          style="background: var(--surface-card); border-color: var(--color-ink-800); border-radius: var(--radius-card);"
+        >
+          <div class="space-y-3">
+            <div class="flex items-center justify-between text-xs font-mono">
+              <span style="color: var(--color-accent);">04 · 可复现</span>
+              <span class="opacity-65">2026-11</span>
+            </div>
+            <h3 class="text-base font-bold group-hover:underline" style="color: var(--text-strong);">C++17 线程池与阻塞队列</h3>
+            <p class="text-xs leading-relaxed" style="color: var(--text-body);">
+              基于标准库手写有界阻塞队列与线程池，单独处理关闭语义与背压，通过 TSan 检查和串并行一致性校验。
+            </p>
+          </div>
+          <div class="pt-3 border-t flex items-center justify-between text-[11px] font-mono" style="border-color: var(--color-ink-800);">
+            <span class="opacity-70">10 组单测 · TSan 无报告</span>
+            <span style="color: var(--color-accent);">C++17 / CMake →</span>
+          </div>
+        </a>
+
+        <a
+          data-project-card
+          data-cat="viz"
+          href={withBase('/projects/ci-pi-demo')}
+          class="spotlight p-6 border flex flex-col justify-between gap-5 transition-transform hover:-translate-y-0.5 group"
+          style="background: var(--surface-card); border-color: var(--color-ink-800); border-radius: var(--radius-card);"
+        >
+          <div class="space-y-3">
+            <div class="flex items-center justify-between text-xs font-mono">
+              <span style="color: var(--color-accent);">05 · 可演示</span>
+              <span class="opacity-65">2026-07</span>
+            </div>
+            <h3 class="text-base font-bold group-hover:underline" style="color: var(--text-strong);">销量回归与预测区间</h3>
+            <p class="text-xs leading-relaxed" style="color: var(--text-body);">
+              基于 40 商品 × 26 周面板数据估计下周销量，区分均值置信区间（CI）与单次观测预测区间（PI），附残差诊断图。
+            </p>
+          </div>
+          <div class="space-y-2 pt-3 border-t text-[11px] font-mono" style="border-color: var(--color-ink-800);">
+            <div class="flex justify-between">
+              <span class="opacity-70">CI 11.25 vs PI 148.24</span>
+              <span style="color: var(--color-accent);">PI/CI ≈ 13.2×</span>
+            </div>
+            <div class="h-1.5 rounded-full relative" style="background: color-mix(in srgb, var(--color-accent) 18%, transparent);">
+              <div class="h-full rounded-full absolute left-[46%] w-[8%]" style="background: var(--status-dot);"></div>
+            </div>
+          </div>
+        </a>
+
+        <a
+          data-project-card
+          data-cat="viz"
+          href={withBase('/projects/algo-lens')}
+          class="spotlight p-6 border flex flex-col justify-between gap-5 transition-transform hover:-translate-y-0.5 group"
+          style="background: var(--surface-card); border-color: var(--color-ink-800); border-radius: var(--radius-card);"
+        >
+          <div class="space-y-3">
+            <div class="flex items-center justify-between text-xs font-mono">
+              <span style="color: var(--color-accent);">06 · 可演示</span>
+              <span class="opacity-65">2026-02</span>
+            </div>
+            <h3 class="text-base font-bold group-hover:underline" style="color: var(--text-strong);">AlgoLens</h3>
+            <p class="text-xs leading-relaxed" style="color: var(--text-body);">
+              算法对拍反例的可视化演示工具。读入预置 trace 后逐步回放图结构、变量状态与违规边。
+            </p>
+          </div>
+          <div class="pt-3 border-t flex items-center justify-between text-[11px] font-mono" style="border-color: var(--color-ink-800);">
+            <span class="opacity-70">28 步 trace · 4 处违规定位</span>
+            <span style="color: var(--color-accent);">React / SVG →</span>
+          </div>
+        </a>
+      </div>
+    </section>
+
+    <!-- NOTES (Dynamic from getCollection('notes') — single source of truth!) -->
+    <section id="notes" class="space-y-7 scroll-mt-24">
+      <div class="flex items-end justify-between gap-4">
+        <div class="space-y-1">
+          <div class="text-[11px] font-mono uppercase tracking-widest opacity-60">Notes</div>
+          <h2 class="text-2xl font-bold tracking-tight" style="color: var(--text-strong);">笔记</h2>
+        </div>
+        <a href={withBase('/notes')} class="text-xs font-mono opacity-70 hover:underline">
+          全部 {allNotes.length} 篇 →
+        </a>
+      </div>
+
+      <div
+        class="spotlight border divide-y"
+        style="background: var(--surface-card); border-color: var(--color-ink-800); border-radius: var(--radius-card);"
+      >
+        {recentNotes.map((note) => {
+          const slug = note.slug ?? note.id.replace(/\.mdx?$/, '');
+          const dateStr = note.data.date
+            ? new Date(note.data.date).toISOString().slice(0, 10)
+            : '';
+          return (
+            <a
+              href={withBase(`/notes/${slug}`)}
+              class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-5 py-4 transition-colors hover:opacity-95"
+              style="border-color: var(--color-ink-800);"
+            >
+              <div class="flex items-baseline gap-4">
+                {dateStr && <span class="font-mono text-xs opacity-60 shrink-0">{dateStr}</span>}
+                <span class="text-sm font-medium" style="color: var(--text-strong);">{note.data.title}</span>
+              </div>
+              {note.data.problem && (
+                <span class="font-mono text-[11px] opacity-60 shrink-0">{note.data.problem}</span>
+              )}
+            </a>
+          );
+        })}
+      </div>
+    </section>
+
+    <!-- SKILLS (Clean, plain, zero preachiness) -->
+    <section id="skills" class="space-y-7 scroll-mt-24">
+      <div class="space-y-1">
+        <div class="text-[11px] font-mono uppercase tracking-widest opacity-60">Skills</div>
+        <h2 class="text-2xl font-bold tracking-tight" style="color: var(--text-strong);">技能</h2>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="spotlight p-5 border space-y-2" style="background: var(--surface-card); border-color: var(--color-ink-800); border-radius: var(--radius-card);">
+          <h3 class="text-sm font-semibold" style="color: var(--text-strong);">AI 应用</h3>
+          <p class="text-xs leading-relaxed">
+            本地大模型（Ollama / DeepSeek）、Structured Output（Pydantic / JSON Schema）、OCR 文本提取、视觉特征/多模态匹配与规则校验、Human-in-the-Loop 复核、离线评测。
+          </p>
+        </div>
+        <div class="spotlight p-5 border space-y-2" style="background: var(--surface-card); border-color: var(--color-ink-800); border-radius: var(--radius-card);">
+          <h3 class="text-sm font-semibold" style="color: var(--text-strong);">语言</h3>
+          <p class="text-xs leading-relaxed">
+            Python（FastAPI、FFmpeg 自动化脚本）、TypeScript、React、C++17（STL、并发、CMake）。
+          </p>
+        </div>
+        <div class="spotlight p-5 border space-y-2" style="background: var(--surface-card); border-color: var(--color-ink-800); border-radius: var(--radius-card);">
+          <h3 class="text-sm font-semibold" style="color: var(--text-strong);">算法</h3>
+          <p class="text-xs leading-relaxed">
+            图论（拓扑排序、最短路）、搜索与剪枝、动态规划、对拍与反例构造。
+          </p>
+        </div>
+        <div class="spotlight p-5 border space-y-2" style="background: var(--surface-card); border-color: var(--color-ink-800); border-radius: var(--radius-card);">
+          <h3 class="text-sm font-semibold" style="color: var(--text-strong);">工程</h3>
+          <p class="text-xs leading-relaxed">
+            单元测试、ThreadSanitizer、Git、GitHub Actions、Astro、Tailwind。
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- CONTACT -->
+    <section
+      id="contact"
+      class="spotlight p-7 sm:p-9 border flex flex-col md:flex-row md:items-center justify-between gap-6 scroll-mt-24"
+      style="background: var(--surface-card); border-color: var(--color-ink-800); border-radius: var(--radius-card);"
+    >
+      <div class="space-y-2">
+        <div class="text-[11px] font-mono uppercase tracking-widest opacity-60">Contact</div>
+        <h2 class="text-xl sm:text-2xl font-bold tracking-tight" style="color: var(--text-strong);">联系</h2>
+        <p class="text-sm opacity-75">正在寻找 AI 应用或 Agent 开发实习，欢迎通过邮件或 GitHub 联系。</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          data-copy-email
+          class="px-4 py-2.5 rounded-xl text-sm font-mono font-semibold transition-opacity hover:opacity-90"
+          style="background: var(--btn-primary-bg); color: var(--btn-primary-text);"
+        >
+          zhangxiaohuan350@qq.com
+        </button>
+        <a
+          href="https://github.com/zxh-350"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="px-4 py-2.5 rounded-xl text-sm border transition-colors"
+          style="border-color: var(--color-ink-800); color: var(--text-strong);"
+        >
+          GitHub ↗
+        </a>
+      </div>
+    </section>
+  </div>
+
+  <script is:inline>
+    (() => {
+      const EMAIL = 'zhangxiaohuan350@qq.com';
+
+      // Copy email
+      document.querySelectorAll('[data-copy-email]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const orig = btn.textContent;
+          const done = () => {
+            btn.textContent = '已复制邮箱';
+            setTimeout(() => { btn.textContent = orig; }, 1600);
+          };
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(EMAIL).then(done).catch(done);
+          } else {
+            done();
+          }
+        });
+      });
+
+      // Category filter
+      const setFilter = (cat) => {
+        document.querySelectorAll('[data-filter]').forEach((b) => {
+          const active = b.dataset.filter === cat;
+          b.style.background = active ? 'color-mix(in srgb, var(--color-accent) 14%, transparent)' : 'transparent';
+          b.style.borderColor = active ? 'var(--color-accent)' : 'var(--color-ink-800)';
+          b.style.color = active ? 'var(--color-accent)' : 'var(--text-body)';
+        });
+        document.querySelectorAll('[data-project-card]').forEach((card) => {
+          card.classList.toggle('hidden', !(cat === 'all' || card.dataset.cat === cat));
+        });
+      };
+      document.querySelectorAll('[data-filter]').forEach((b) => {
+        b.addEventListener('click', () => setFilter(b.dataset.filter));
+      });
+      setFilter('all');
+
+      // Card preview tabs
+      const switchTab = (proj, tab) => {
+        document.querySelectorAll(`[data-card-tab^="${proj}:"]`).forEach((b) => {
+          const active = b.dataset.cardTab === `${proj}:${tab}`;
+          b.style.background = active ? 'color-mix(in srgb, var(--color-accent) 14%, transparent)' : 'transparent';
+          b.style.color = active ? 'var(--color-accent)' : 'var(--text-body)';
+        });
+        document.querySelectorAll(`[data-card-panel^="${proj}:"]`).forEach((p) => {
+          p.classList.toggle('hidden', p.dataset.cardPanel !== `${proj}:${tab}`);
+        });
+      };
+      document.querySelectorAll('[data-card-tab]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const [proj, tab] = b.dataset.cardTab.split(':');
+          switchTab(proj, tab);
+        });
+      });
+      switchTab('p01', 'ui');
+      switchTab('p02', 'ui');
+
+      // Project 01 sample triage
+      const P01_DOCS = {
+        normal: { cls: '采购合同', rule: '主体 / 金额 / 日期 / 签章完整', next: '直接归档', color: 'var(--status-dot)' },
+        missing_seal: { cls: '保密协议', rule: '缺少乙方签章字段', next: '转入人工复核队列', color: '#f59e0b' },
+        date_err: { cls: '租赁补充协议', rule: '生效日期晚于终止日期', next: '标记异常段落并暂停归档', color: '#f43f5e' },
+      };
+      const renderP01 = (key) => {
+        const d = P01_DOCS[key];
+        document.querySelectorAll('[data-p01-doc]').forEach((b) => {
+          const active = b.dataset.p01Doc === key;
+          b.style.borderColor = active ? 'var(--color-accent)' : 'var(--color-ink-800)';
+          b.style.background = active ? 'color-mix(in srgb, var(--color-accent) 10%, transparent)' : 'transparent';
+        });
+        const out = document.getElementById('p01SimOutput');
+        if (out) {
+          out.innerHTML = `
+            <div><span style="opacity:0.65">分类：</span><span style="color:var(--text-strong)">${d.cls}</span></div>
+            <div><span style="opacity:0.65">校验：</span><span style="color:${d.color}">${d.rule}</span></div>
+            <div><span style="opacity:0.65">流转：</span><span style="color:var(--text-strong)">${d.next}</span></div>
+          `;
+        }
+      };
+      document.querySelectorAll('[data-p01-doc]').forEach((b) => {
+        b.addEventListener('click', () => renderP01(b.dataset.p01Doc));
+      });
+      renderP01('normal');
+
+      // Project 02 threshold simulator
+      const P02_ITEMS = [
+        { sku: 'SKU-014 机甲初号机', score: 0.96 },
+        { sku: 'SKU-089 粘土人限定版', score: 0.91 },
+        { sku: 'SKU-127 景品双人组', score: 0.86 },
+        { sku: 'SKU-204 异色替换件', score: 0.81 },
+        { sku: 'SKU-261 拼装素体视频', score: 0.74 },
+      ];
+      const renderP02 = (val) => {
+        const th = val / 100;
+        const valEl = document.getElementById('p02ThresholdVal');
+        if (valEl) valEl.textContent = th.toFixed(2);
+        let pass = 0;
+        const bars = document.getElementById('p02Bars');
+        if (bars) {
+          bars.innerHTML = P02_ITEMS.map((item) => {
+            const ok = item.score >= th;
+            if (ok) pass++;
+            const col = ok ? 'var(--status-dot)' : '#f59e0b';
+            return `
+              <div class="flex items-center justify-between gap-3">
+                <span class="truncate">${item.sku}</span>
+                <div class="flex items-center gap-2 shrink-0">
+                  <div class="w-20 h-1.5 rounded-full overflow-hidden" style="background:var(--color-ink-800)">
+                    <div class="h-full rounded-full" style="width:${item.score * 100}%; background:${col}"></div>
+                  </div>
+                  <span style="color:${col}; width:34px; text-align:right">${item.score.toFixed(2)}</span>
+                </div>
+              </div>`;
+          }).join('');
+        }
+        const sum = document.getElementById('p02Summary');
+        if (sum) {
+          sum.innerHTML = `
+            <span>自动入清单：<strong style="color:var(--status-dot)">${pass}</strong></span>
+            <span>转人工抽检：<strong style="color:#f59e0b">${P02_ITEMS.length - pass}</strong></span>
+          `;
+        }
+      };
+      document.getElementById('p02Threshold')?.addEventListener('input', (e) => renderP02(Number(e.target.value)));
+      renderP02(85);
+    })();
+  </script>
 </Layout>

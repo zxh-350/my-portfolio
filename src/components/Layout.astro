@@ -1,4 +1,4 @@
----
+﻿---
 import '../styles/global.css';
 import CommandPalette from './CommandPalette.astro';
 import { nav, site } from '../config';
@@ -19,13 +19,13 @@ const isCurrent = (href: string) =>
   href === '/' ? here === '/' : here === href || here.startsWith(`${href}/`);
 
 const themes = [
-  { id: 'linear', label: '极客', dot: '#6ea8fe', title: 'Linear 极客工具风（默认）' },
-  { id: 'swiss', label: '瑞士', dot: '#111827', title: '瑞士编辑部风（浅色）' },
-  { id: 'warm', label: '暖暗', dot: '#e5a567', title: '柔和暖暗 / 个人工作室风' },
+  { id: 'linear', label: '墨夜', dot: '#7aa2f7', title: '墨夜：深色主视觉（默认）' },
+  { id: 'swiss', label: '纸白', dot: '#2563eb', title: '纸白：浅色编辑部风' },
+  { id: 'warm', label: '暖炭', dot: '#e0a365', title: '暖炭：柔和暖暗' },
 ] as const;
 
 // 与 global.css 的 --color-ink-950 保持一致
-const THEME_COLORS = { linear: '#090c10', swiss: '#f8f9fb', warm: '#12100e' };
+const THEME_COLORS = { linear: '#0b0c10', swiss: '#faf9f6', warm: '#12100e' };
 const DEFAULT_THEME_COLOR = THEME_COLORS.linear;
 ---
 

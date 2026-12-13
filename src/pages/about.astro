@@ -1,111 +1,66 @@
 ﻿---
 import Layout from '../components/Layout.astro';
-import { site } from '../config';
-import { capabilities, facts, timeline } from '../data/profile';
-
-const basics = [
-  { label: '专业 / 年级', value: '计算机科学与技术 · 大二' },
-  { label: '课程外', value: '本地化 AI 应用工作流、并发组件与算法复盘' },
-  { label: '目前', value: '完善 AI 工作流离线评测；Seeking AI App/Agent Intern' },
-];
 ---
 
-<Layout title="关于" description={`${site.author}：计算机科学与技术专业大二，记录 AI 应用工作流、系统小工具与算法复盘。`}>
-  <header class="border-b border-ink-800/80 pb-6">
-    <p class="font-mono text-xs tracking-[0.16em] text-slate-500 uppercase">ABOUT</p>
-    <h1 class="mt-2 text-2xl font-semibold tracking-tight text-slate-50 sm:text-3xl">关于</h1>
-    <div class="mt-3 max-w-2xl space-y-2 text-sm leading-relaxed text-slate-300">
-      <p>计算机科学与技术专业，大二。</p>
-      <p>
-        这个站记录自己写过的工具和算法复盘：工具会把架构取舍、评测数据和已知局限写清楚，
-        复盘只留错因与可迁移结论。欢迎同行或面试官直接查看源码与在线沙盒。
+<Layout
+  title="关于 · zxh_fries"
+  description="计算机科学与技术专业大二在读，关注本地化 AI 工作流、C++ 并发组件与算法复盘。"
+>
+  <div class="max-w-3xl mx-auto px-5 sm:px-8 py-14 space-y-14">
+    <section class="space-y-4">
+      <div class="text-[11px] font-mono uppercase tracking-widest opacity-60">About</div>
+      <h1 class="text-3xl font-bold tracking-tight" style="color: var(--text-strong);">关于</h1>
+      <p class="text-base leading-relaxed" style="color: var(--text-body);">
+        计算机科学与技术专业大二在读。平时主要做本地化 AI 应用工作流和 C++ 并发组件相关的小项目，也会顺手把做题时踩过的坑整理成笔记。
       </p>
-    </div>
-  </header>
+    </section>
 
-  <section class="mt-8 grid gap-3 sm:grid-cols-3">
-    {
-      basics.map((item) => (
-        <div class="surface-card p-4">
-          <p class="font-mono text-[11px] tracking-wider text-slate-400 uppercase">{item.label}</p>
-          <p class="mt-1.5 text-sm leading-relaxed text-slate-200">{item.value}</p>
+    <section class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
+      <div class="spotlight p-5 border space-y-1" style="background: var(--surface-card); border-color: var(--color-ink-800); border-radius: var(--radius-card);">
+        <div class="text-xs font-mono opacity-60">年级</div>
+        <div style="color: var(--text-strong);">计算机科学与技术 · 大二</div>
+      </div>
+      <div class="spotlight p-5 border space-y-1" style="background: var(--surface-card); border-color: var(--color-ink-800); border-radius: var(--radius-card);">
+        <div class="text-xs font-mono opacity-60">关注方向</div>
+        <div style="color: var(--text-strong);">AI 应用工程、并发、图论</div>
+      </div>
+      <div class="spotlight p-5 border space-y-1" style="background: var(--surface-card); border-color: var(--color-ink-800); border-radius: var(--radius-card);">
+        <div class="text-xs font-mono opacity-60">状态</div>
+        <div style="color: var(--status-dot);">寻找 AI 应用 / Agent 实习</div>
+      </div>
+    </section>
+
+    <section class="space-y-4">
+      <h2 class="text-xl font-bold" style="color: var(--text-strong);">技能</h2>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="spotlight p-5 border space-y-1.5" style="background: var(--surface-card); border-color: var(--color-ink-800); border-radius: var(--radius-card);">
+          <h3 class="text-sm font-semibold" style="color: var(--text-strong);">AI 应用</h3>
+          <p class="text-xs leading-relaxed">本地大模型（Ollama / DeepSeek）、Structured Output（Pydantic / JSON Schema）、OCR 文本提取、视觉特征/多模态匹配与规则校验、Human-in-the-Loop 复核、离线评测。</p>
         </div>
-      ))
-    }
-  </section>
-
-  <section class="mt-12">
-    <h2 class="text-lg font-semibold tracking-tight text-slate-50">能做什么</h2>
-    <p class="mt-1 text-xs text-slate-400">按「手写过、跑通过」收录，不是熟练度排名。</p>
-    <div class="mt-5 grid gap-3.5 sm:grid-cols-2">
-      {
-        capabilities.map((group) => (
-          <div class="surface-card p-4 sm:p-5">
-            <div class="flex items-baseline justify-between gap-2 border-b border-ink-800/70 pb-2.5">
-              <p class="text-sm font-semibold text-slate-100">{group.group}</p>
-              <p class="font-mono text-[11px] text-slate-500">{group.note}</p>
-            </div>
-            <ul class="mt-3 space-y-1.5 text-xs leading-relaxed text-slate-300/90">
-              {group.items.map((item) => (
-                <li class="flex gap-2">
-                  <span class="text-accent-soft/70" aria-hidden="true">·</span>
-                  <span>{item}</span>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))
-      }
-    </div>
-    <p class="mt-3 text-xs text-slate-500">
-      方向：{facts[0].value}。列出来的都是写过、跑过的，没列的不代表不会。
-    </p>
-  </section>
-
-  <section class="mt-12">
-    <h2 class="text-lg font-semibold tracking-tight text-slate-50">时间线</h2>
-    <p class="mt-1 text-xs text-slate-400">只记做过什么，按时间倒序。</p>
-    <ol class="mt-5 space-y-5 border-l border-ink-800 pl-5">
-      {
-        timeline.map((entry) => (
-          <li class="relative">
-            <span class="absolute top-1.5 -left-[25px] h-2.5 w-2.5 rounded-full border border-ink-950 bg-accent" />
-            <p class="tabular font-mono text-xs text-accent-soft">{entry.period}</p>
-            <p class="mt-1 text-sm leading-relaxed text-slate-300">{entry.text}</p>
-          </li>
-        ))
-      }
-    </ol>
-  </section>
-
-  <section class="mt-12">
-    <div class="surface-card flex flex-col justify-between gap-5 p-5 sm:flex-row sm:items-center sm:p-6">
-      <div>
-        <h2 class="text-base font-semibold text-slate-50">联系方式</h2>
-        <p class="mt-1 text-xs text-slate-400">
-          目前在寻找 AI App / Agent 开发实习，欢迎通过以下方式联系。
-        </p>
-        {site.email && <p class="mt-2.5 font-mono text-xs text-accent-soft">{site.email}</p>}
+        <div class="spotlight p-5 border space-y-1.5" style="background: var(--surface-card); border-color: var(--color-ink-800); border-radius: var(--radius-card);">
+          <h3 class="text-sm font-semibold" style="color: var(--text-strong);">语言</h3>
+          <p class="text-xs leading-relaxed">Python（FastAPI、FFmpeg 自动化脚本）、TypeScript、React、C++17（STL、并发、CMake）。</p>
+        </div>
+        <div class="spotlight p-5 border space-y-1.5" style="background: var(--surface-card); border-color: var(--color-ink-800); border-radius: var(--radius-card);">
+          <h3 class="text-sm font-semibold" style="color: var(--text-strong);">算法</h3>
+          <p class="text-xs leading-relaxed">图论（拓扑排序、最短路）、搜索与剪枝、动态规划、对拍与反例构造。</p>
+        </div>
+        <div class="spotlight p-5 border space-y-1.5" style="background: var(--surface-card); border-color: var(--color-ink-800); border-radius: var(--radius-card);">
+          <h3 class="text-sm font-semibold" style="color: var(--text-strong);">工程</h3>
+          <p class="text-xs leading-relaxed">单元测试、ThreadSanitizer、Git、GitHub Actions、Astro、Tailwind。</p>
+        </div>
       </div>
-      <div class="flex flex-wrap items-center gap-2.5">
-        {
-          site.email && (
-            <button type="button" class="btn-primary" data-copy-email={site.email}>
-              <span data-copy-label>复制邮箱</span>
-            </button>
-          )
-        }
-        {
-          site.email && (
-            <a class="btn-secondary" href={`mailto:${site.email}`}>
-              发邮件
-            </a>
-          )
-        }
-        <a class="btn-secondary" href={site.github} target="_blank" rel="noreferrer">
-          GitHub ↗
-        </a>
+    </section>
+
+    <section class="spotlight p-6 border flex flex-col sm:flex-row sm:items-center justify-between gap-4" style="background: var(--surface-card); border-color: var(--color-ink-800); border-radius: var(--radius-card);">
+      <div class="space-y-1">
+        <div class="text-sm font-semibold" style="color: var(--text-strong);">联系</div>
+        <div class="text-xs font-mono opacity-70">zhangxiaohuan350@qq.com</div>
       </div>
-    </div>
-  </section>
+      <div class="flex gap-3 text-xs">
+        <a href="mailto:zhangxiaohuan350@qq.com" class="px-3.5 py-2 rounded-lg font-medium" style="background: var(--btn-primary-bg); color: var(--btn-primary-text);">发邮件</a>
+        <a href="https://github.com/zxh-350" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-lg border" style="border-color: var(--color-ink-800); color: var(--text-strong);">GitHub ↗</a>
+      </div>
+    </section>
+  </div>
 </Layout>
