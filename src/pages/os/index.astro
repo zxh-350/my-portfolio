@@ -1,17 +1,23 @@
 ﻿---
 import { getCollection } from 'astro:content';
 import Layout from '../../components/Layout.astro';
-// NOTE FOR AGENT: 对齐你仓库中 withBase 的实际导入路径
+// NOTE FOR AGENT: 对齐仓库中 withBase 的实际导入路径
 import { withBase } from '../../lib/paths';
 
 const entries = (await getCollection('os')).sort((a, b) => a.data.order - b.data.order);
 
+const estimateMinutes = (raw?: string) => {
+  if (!raw) return 5;
+  const chars = raw.replace(/\s+/g, '').length;
+  return Math.max(3, Math.round(chars / 380));
+};
+
 const roadmap = [
-  { chapter: 'Ch.8', name: '异常控制流 (ECF)', state: 'active' },
-  { chapter: 'Ch.10', name: '系统级 I/O', state: 'todo' },
-  { chapter: 'Ch.9', name: '虚拟内存', state: 'todo' },
-  { chapter: 'Ch.12', name: '并发编程', state: 'todo' },
-  { chapter: 'Lab', name: 'ShellLab (tsh)', state: 'todo' },
+  { chapter: 'Ch.8', name: '异常控制流 (ECF)', state: 'active', note: 'P15 完成 · P16 待补' },
+  { chapter: 'Ch.10', name: '系统级 I/O', state: 'todo', note: 'P17' },
+  { chapter: 'Ch.9', name: '虚拟内存', state: 'todo', note: 'P18–P19' },
+  { chapter: 'Ch.12', name: '并发编程', state: 'todo', note: 'P24–P26' },
+  { chapter: 'Lab', name: 'ShellLab (tsh)', state: 'todo', note: '综合实践' },
 ];
 ---
 
@@ -22,15 +28,17 @@ const roadmap = [
   <div class="max-w-4xl mx-auto px-5 sm:px-8 py-14 space-y-12">
     <section class="space-y-3">
       <div class="text-[11px] font-mono uppercase tracking-widest opacity-60">Systems / CSAPP 15-213</div>
-      <h1 class="text-3xl sm:text-4xl font-bold tracking-tight" style="color: var(--text-strong);">操作系统学习记录</h1>
+      <h1 class="text-3xl sm:text-4xl font-bold tracking-tight os-title-balance" style="color: var(--text-strong);">
+        操作系统学习记录
+      </h1>
       <p class="text-sm sm:text-base leading-relaxed max-w-2xl" style="color: var(--text-body);">
         围绕 CSAPP 核心章节持续更新，记录进程、虚拟内存、系统 I/O 与并发编程的底层机制和实验验证。
       </p>
     </section>
 
-    <!-- Roadmap Strip -->
+    <!-- 5-Node Roadmap -->
     <section
-      class="p-5 border space-y-3"
+      class="spotlight p-5 sm:p-6 border space-y-4"
       style="background: var(--surface-card); border-color: var(--color-ink-800); border-radius: var(--radius-card);"
     >
       <div class="flex items-center justify-between text-xs font-mono opacity-70">
@@ -46,7 +54,7 @@ const roadmap = [
                 ? 'background: color-mix(in srgb, var(--status-dot) 10%, transparent); border-color: color-mix(in srgb, var(--status-dot) 35%, transparent);'
                 : item.state === 'active'
                   ? 'background: color-mix(in srgb, var(--color-accent) 12%, transparent); border-color: var(--color-accent);'
-                  : 'background: var(--surface-subtle); border-color: var(--color-ink-800); opacity: 0.65;'
+                  : 'background: var(--surface-subtle); border-color: var(--color-ink-800); opacity: 0.7;'
             }
           >
             <div class="font-mono text-[11px] flex items-center justify-between">
@@ -54,6 +62,7 @@ const roadmap = [
               <span>{item.state === 'done' ? '完成' : item.state === 'active' ? '进行中' : '计划'}</span>
             </div>
             <div class="font-medium" style="color: var(--text-strong);">{item.name}</div>
+            <div class="text-[11px] font-mono opacity-60">{item.note}</div>
           </div>
         ))}
       </div>
@@ -66,6 +75,7 @@ const roadmap = [
         {entries.map((entry) => {
           const slug = entry.slug ?? entry.id.replace(/\.mdx?$/, '');
           const updatedStr = new Date(entry.data.updated ?? entry.data.date).toISOString().slice(0, 10);
+          const mins = estimateMinutes(entry.body);
           return (
             <a
               href={withBase(`/os/${slug}`)}
@@ -85,6 +95,7 @@ const roadmap = [
                   >
                     {entry.data.status}
                   </span>
+                  <span class="opacity-60">约 {mins} 分钟</span>
                 </div>
                 <span class="opacity-60">更新于 {updatedStr}</span>
               </div>
@@ -107,6 +118,31 @@ const roadmap = [
             </a>
           );
         })}
+      </div>
+    </section>
+
+    <!-- Cross-Link: Theory <-> Engineering Projects -->
+    <section class="space-y-4 pt-4 border-t" style="border-color: var(--color-ink-800);">
+      <div class="text-xs font-mono opacity-65">关联实战项目</div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+        <a
+          href={withBase('/projects/concurrency-lab')}
+          class="spotlight p-5 border space-y-1.5 hover:-translate-y-0.5 transition-transform"
+          style="background: var(--surface-card); border-color: var(--color-ink-800); border-radius: var(--radius-card);"
+        >
+          <div class="font-mono" style="color: var(--color-accent);">03 · 实验记录</div>
+          <div class="text-sm font-semibold" style="color: var(--text-strong);">并发实验：从崩溃到 97% CPU</div>
+          <div class="opacity-70">ThreadSanitizer 定位数据竞争与加锁忙等采样</div>
+        </a>
+        <a
+          href={withBase('/projects/cpp-thread-pool')}
+          class="spotlight p-5 border space-y-1.5 hover:-translate-y-0.5 transition-transform"
+          style="background: var(--surface-card); border-color: var(--color-ink-800); border-radius: var(--radius-card);"
+        >
+          <div class="font-mono" style="color: var(--color-accent);">04 · 可复现</div>
+          <div class="text-sm font-semibold" style="color: var(--text-strong);">C++17 线程池与阻塞队列</div>
+          <div class="opacity-70">标准库手写有界队列、背压与关闭语义验证</div>
+        </a>
       </div>
     </section>
   </div>

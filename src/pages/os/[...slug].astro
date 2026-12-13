@@ -1,9 +1,9 @@
 ﻿---
 import { getCollection, render } from 'astro:content';
-// KaTeX 仅在正文页加载：OS 笔记可能含公式（如虚拟内存章节），首页与目录页不需要
+// KaTeX 仅在正文页加载：后续章节（虚拟内存等）可能含公式
 import 'katex/dist/katex.min.css';
 import Layout from '../../components/Layout.astro';
-// NOTE FOR AGENT: 对齐你仓库中 withBase 的实际导入路径
+// NOTE FOR AGENT: 对齐仓库中 withBase 的实际导入路径
 import { withBase } from '../../lib/paths';
 
 export async function getStaticPaths() {
@@ -21,35 +21,94 @@ export async function getStaticPaths() {
 const { entry, prev, next } = Astro.props;
 // Astro 5 用 render(entry)；若为 Astro 4 请改为 await entry.render()
 const { Content, headings } = await render(entry);
-const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
 
+// Group h3 headings under their parent h2 for clean Accordion TOC
+type TocGroup = { slug: string; text: string; children: { slug: string; text: string }[] };
+const tocGroups: TocGroup[] = [];
+for (const h of headings) {
+  if (h.depth === 2) {
+    tocGroups.push({ slug: h.slug, text: h.text, children: [] });
+  } else if (h.depth === 3 && tocGroups.length > 0) {
+    tocGroups[tocGroups.length - 1].children.push({ slug: h.slug, text: h.text });
+  }
+}
+
+const rawChars = (entry.body ?? '').replace(/\s+/g, '').length;
+const readMinutes = Math.max(3, Math.round(rawChars / 380));
 const dateStr = new Date(entry.data.date).toISOString().slice(0, 10);
 const updatedStr = entry.data.updated ? new Date(entry.data.updated).toISOString().slice(0, 10) : null;
 const getSlug = (item: any) => item.slug ?? item.id.replace(/\.mdx?$/, '');
+const currentSlug = getSlug(entry);
 ---
 
 <Layout title={`${entry.data.title} · zxh_fries`} description={entry.data.summary}>
-  <div class="max-w-6xl mx-auto px-5 sm:px-8 py-12">
-    <div class="mb-8">
-      <a href={withBase('/os')} class="text-xs font-mono opacity-70 hover:underline">
+  <!-- Top 2px Reading Progress Bar -->
+  <div id="osProgressBar" aria-hidden="true"></div>
+
+  <div class="max-w-6xl mx-auto px-5 sm:px-8 py-10">
+    <!-- Top Reader Utility Bar -->
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-8 pb-4 border-b text-xs" style="border-color: var(--color-ink-800);">
+      <a href={withBase('/os')} class="font-mono opacity-75 hover:opacity-100 hover:underline">
         ← 返回操作系统学习记录
       </a>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          id="toggleReviewBtn"
+          class="px-2.5 py-1.5 rounded-lg border font-mono transition-colors cursor-pointer"
+          style="background: var(--surface-card); border-color: var(--color-ink-800); color: var(--text-body);"
+          title="模糊关键结论与表格答案，悬停或点击揭晓"
+        >
+          自测模式：关
+        </button>
+
+        {tocGroups.length > 0 && (
+          <button
+            type="button"
+            id="toggleTocBtn"
+            class="hidden xl:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border font-mono transition-colors cursor-pointer"
+            style="background: var(--surface-card); border-color: var(--color-ink-800); color: var(--text-body);"
+            title="切换右侧目录（快捷键 \）"
+          >
+            <span id="toggleTocLabel">隐藏目录</span>
+            <kbd class="px-1 rounded border text-[10px] opacity-65" style="border-color: var(--color-ink-700);">\</kbd>
+          </button>
+        )}
+      </div>
     </div>
 
-    <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_230px] gap-10 items-start">
-      <!-- Main Article Column -->
-      <article class="min-w-0 max-w-3xl space-y-8">
+    <!-- Resume Last-Read Position Banner (hidden by default) -->
+    <div
+      id="osResumeBanner"
+      class="hidden mb-8 px-4 py-2.5 rounded-xl border flex flex-wrap items-center justify-between gap-3 text-xs"
+      style="background: color-mix(in srgb, var(--color-accent) 9%, var(--surface-card)); border-color: color-mix(in srgb, var(--color-accent) 35%, transparent);"
+    >
+      <div class="flex items-center gap-2 min-w-0">
+        <span class="font-mono shrink-0" style="color: var(--color-accent);">上次读到</span>
+        <span id="osResumeTitle" class="truncate font-medium" style="color: var(--text-strong);"></span>
+      </div>
+      <div class="flex items-center gap-3 shrink-0 font-mono">
+        <button type="button" id="osResumeJump" class="font-semibold hover:underline cursor-pointer" style="color: var(--color-accent);">跳转继续 →</button>
+        <button type="button" id="osResumeDismiss" class="opacity-60 hover:opacity-100 cursor-pointer">忽略</button>
+      </div>
+    </div>
+
+    <!-- Main Reader + Collapsible Right Sidebar -->
+    <div id="osReaderGrid" class="os-reader-grid" data-toc-hidden="false" data-slug={currentSlug}>
+      <article class="min-w-0 space-y-8">
         <header class="space-y-4 pb-6 border-b" style="border-color: var(--color-ink-800);">
           <div class="flex flex-wrap items-center gap-2.5 text-xs font-mono">
             <span class="font-semibold" style="color: var(--color-accent);">{entry.data.chapter}</span>
             <span class="px-2 py-0.5 rounded-full" style="background: color-mix(in srgb, var(--color-accent) 14%, transparent); color: var(--color-accent);">
               {entry.data.status}
             </span>
-            <span class="opacity-60">创建 {dateStr}</span>
+            <span class="opacity-60">约 {readMinutes} 分钟 · {rawChars} 字</span>
+            <span class="opacity-60">· 创建 {dateStr}</span>
             {updatedStr && <span class="opacity-60">· 更新 {updatedStr}</span>}
           </div>
 
-          <h1 class="text-2xl sm:text-4xl font-bold tracking-tight leading-snug" style="color: var(--text-strong);">
+          <h1 class="text-2xl sm:text-4xl font-bold tracking-tight leading-snug os-title-balance" style="color: var(--text-strong);">
             {entry.data.title}
           </h1>
 
@@ -59,32 +118,58 @@ const getSlug = (item: any) => item.slug ?? item.id.replace(/\.mdx?$/, '');
         </header>
 
         <!-- Mobile Collapsible TOC -->
-        {toc.length > 0 && (
+        {tocGroups.length > 0 && (
           <details
             class="xl:hidden p-4 border text-xs"
             style="background: var(--surface-card); border-color: var(--color-ink-800); border-radius: var(--radius-sm);"
           >
             <summary class="font-mono font-semibold cursor-pointer" style="color: var(--text-strong);">
-              文章目录（{toc.length} 节）
+              文章目录（{tocGroups.length} 节）
             </summary>
             <ul class="mt-3 space-y-1.5">
-              {toc.map((h) => (
-                <li class={h.depth === 3 ? 'pl-3 opacity-75' : ''}>
-                  <a href={`#${h.slug}`} class="hover:underline">{h.text}</a>
+              {tocGroups.map((g) => (
+                <li>
+                  <a href={`#${g.slug}`} class="hover:underline font-medium" style="color: var(--text-strong);">{g.text}</a>
                 </li>
               ))}
             </ul>
           </details>
         )}
 
-        <!-- Rendered Markdown Body -->
-        <div class="os-prose">
+        <!-- Rendered Markdown Content -->
+        <div id="osProse" class="os-prose" data-review-mode="off">
           <Content />
         </div>
 
-        <!-- Prev / Next Navigation -->
+        <!-- Cross-linked Engineering Practice Projects -->
+        <section
+          class="p-5 border space-y-3"
+          style="background: var(--surface-card); border-color: var(--color-ink-800); border-radius: var(--radius-card);"
+        >
+          <div class="text-[11px] font-mono uppercase tracking-widest opacity-60">Related Practice</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <a
+              href={withBase('/projects/concurrency-lab')}
+              class="p-3.5 rounded-lg border hover:opacity-90 transition-opacity space-y-1"
+              style="background: var(--surface-subtle); border-color: var(--color-ink-800);"
+            >
+              <div class="font-mono" style="color: var(--color-accent);">03 · 实验记录</div>
+              <div class="font-semibold" style="color: var(--text-strong);">并发实验：从崩溃到 97% CPU →</div>
+            </a>
+            <a
+              href={withBase('/projects/cpp-thread-pool')}
+              class="p-3.5 rounded-lg border hover:opacity-90 transition-opacity space-y-1"
+              style="background: var(--surface-subtle); border-color: var(--color-ink-800);"
+            >
+              <div class="font-mono" style="color: var(--color-accent);">04 · 可复现</div>
+              <div class="font-semibold" style="color: var(--text-strong);">C++17 线程池与阻塞队列 →</div>
+            </a>
+          </div>
+        </section>
+
+        <!-- Prev / Next Chapter Navigation -->
         {(prev || next) && (
-          <nav class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-8 border-t text-xs" style="border-color: var(--color-ink-800);">
+          <nav class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-6 border-t text-xs" style="border-color: var(--color-ink-800);">
             <div>
               {prev && (
                 <a
@@ -113,21 +198,46 @@ const getSlug = (item: any) => item.slug ?? item.id.replace(/\.mdx?$/, '');
         )}
       </article>
 
-      <!-- Desktop Sticky Right-side TOC -->
-      {toc.length > 0 && (
-        <aside class="hidden xl:block sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto pr-2">
-          <div class="text-[11px] font-mono uppercase tracking-widest opacity-55 mb-3">On This Page</div>
-          <ul id="osTocList" class="space-y-1.5 text-xs border-l pl-3" style="border-color: var(--color-ink-800);">
-            {toc.map((h) => (
-              <li class={h.depth === 3 ? 'pl-3' : ''}>
+      <!-- Desktop Collapsible Smart Accordion TOC -->
+      {tocGroups.length > 0 && (
+        <aside class="os-toc-aside hidden xl:block sticky top-20 max-h-[calc(100vh-6rem)] overflow-y-auto os-toc-scroll pr-2">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-[11px] font-mono uppercase tracking-widest opacity-55">On This Page</span>
+            <button
+              type="button"
+              id="tocExpandAllBtn"
+              class="text-[11px] font-mono opacity-60 hover:opacity-100 cursor-pointer"
+            >
+              展开子节
+            </button>
+          </div>
+          <ul id="osTocList" class="space-y-1 text-xs border-l pl-3" style="border-color: var(--color-ink-800);">
+            {tocGroups.map((group) => (
+              <li data-toc-group={group.slug} class="py-0.5">
                 <a
-                  href={`#${h.slug}`}
-                  data-toc-link={h.slug}
-                  class="block py-0.5 opacity-65 hover:opacity-100 transition-opacity leading-snug"
+                  href={`#${group.slug}`}
+                  data-toc-link={group.slug}
+                  class="block py-0.5 opacity-70 hover:opacity-100 transition-opacity leading-snug"
                   style="color: var(--text-body);"
                 >
-                  {h.text}
+                  {group.text}
                 </a>
+                {group.children.length > 0 && (
+                  <ul data-toc-children={group.slug} class="hidden mt-1 space-y-1 pl-3 border-l" style="border-color: var(--color-ink-800);">
+                    {group.children.map((ch) => (
+                      <li>
+                        <a
+                          href={`#${ch.slug}`}
+                          data-toc-link={ch.slug}
+                          class="block py-0.5 opacity-60 hover:opacity-100 transition-opacity leading-snug text-[11px]"
+                          style="color: var(--text-body);"
+                        >
+                          {ch.text}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </li>
             ))}
           </ul>
@@ -136,121 +246,173 @@ const getSlug = (item: any) => item.slug ?? item.id.replace(/\.mdx?$/, '');
     </div>
   </div>
 
-  <style is:global>
-    .os-prose {
-      color: var(--text-body);
-      line-height: 1.82;
-      font-size: 0.96rem;
-    }
-    .os-prose h2 {
-      color: var(--text-strong);
-      font-size: 1.35rem;
-      font-weight: 700;
-      margin-top: 2.6rem;
-      margin-bottom: 1rem;
-      padding-bottom: 0.45rem;
-      border-bottom: 1px solid var(--color-ink-800);
-      scroll-margin-top: 5.5rem;
-    }
-    .os-prose h3 {
-      color: var(--text-strong);
-      font-size: 1.08rem;
-      font-weight: 600;
-      margin-top: 1.8rem;
-      margin-bottom: 0.65rem;
-      scroll-margin-top: 5.5rem;
-    }
-    .os-prose p { margin: 0.9rem 0; }
-    .os-prose strong { color: var(--text-strong); font-weight: 600; }
-    .os-prose ul, .os-prose ol { margin: 0.85rem 0; padding-left: 1.4rem; }
-    .os-prose ul { list-style: disc; }
-    .os-prose ol { list-style: decimal; }
-    .os-prose li { margin: 0.35rem 0; }
-    .os-prose blockquote {
-      margin: 1.25rem 0;
-      padding: 0.85rem 1.1rem;
-      border-left: 3px solid var(--color-accent);
-      background: var(--surface-subtle);
-      border-radius: 0 8px 8px 0;
-    }
-    .os-prose blockquote p { margin: 0.25rem 0; }
-    .os-prose pre {
-      margin: 1.2rem 0;
-      padding: 1rem 1.15rem;
-      border-radius: 10px;
-      border: 1px solid var(--color-ink-800);
-      background: var(--surface-subtle);
-      overflow-x: auto;
-      font-size: 0.84rem;
-      line-height: 1.6;
-    }
-    .os-prose :not(pre) > code {
-      font-family: ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
-      font-size: 0.85em;
-      padding: 0.12rem 0.38rem;
-      border-radius: 5px;
-      background: var(--surface-subtle);
-      border: 1px solid var(--color-ink-800);
-      color: var(--text-strong);
-    }
-    .os-prose table {
-      width: 100%;
-      display: block;
-      overflow-x: auto;
-      border-collapse: collapse;
-      margin: 1.3rem 0;
-      font-size: 0.86rem;
-    }
-    .os-prose th, .os-prose td {
-      padding: 0.6rem 0.85rem;
-      border: 1px solid var(--color-ink-800);
-      text-align: left;
-      vertical-align: top;
-    }
-    .os-prose th {
-      background: var(--surface-subtle);
-      color: var(--text-strong);
-      font-weight: 600;
-      white-space: nowrap;
-    }
-    .os-prose details.os-fold {
-      margin: 1.8rem 0;
-      padding: 0.9rem 1.1rem;
-      border: 1px solid var(--color-ink-800);
-      border-radius: 10px;
-      background: var(--surface-card);
-    }
-    .os-prose details.os-fold > summary {
-      cursor: pointer;
-      font-weight: 600;
-      color: var(--text-strong);
-      font-size: 0.92rem;
-    }
-  </style>
-
   <script is:inline>
     (() => {
-      // Active TOC highlight via IntersectionObserver
+      const grid = document.getElementById('osReaderGrid');
+      const slug = grid?.dataset.slug || 'os-article';
+      const prose = document.getElementById('osProse');
+      const progressBar = document.getElementById('osProgressBar');
+
+      // 1. Reading progress bar
+      const updateProgress = () => {
+        if (!progressBar) return;
+        const max = document.documentElement.scrollHeight - window.innerHeight;
+        const pct = max > 0 ? Math.min(100, Math.max(0, (window.scrollY / max) * 100)) : 0;
+        progressBar.style.width = `${pct.toFixed(1)}%`;
+      };
+      window.addEventListener('scroll', updateProgress, { passive: true });
+      updateProgress();
+
+      // 2. Collapsible sidebar toggle (persisted + `\` keyboard shortcut)
+      const tocBtn = document.getElementById('toggleTocBtn');
+      const tocLabel = document.getElementById('toggleTocLabel');
+      const applyTocHidden = (hidden) => {
+        if (!grid) return;
+        grid.dataset.tocHidden = hidden ? 'true' : 'false';
+        if (tocLabel) tocLabel.textContent = hidden ? '显示目录' : '隐藏目录';
+        try { localStorage.setItem('os-toc-hidden', hidden ? '1' : '0'); } catch (_) {}
+      };
+      try {
+        if (localStorage.getItem('os-toc-hidden') === '1') applyTocHidden(true);
+      } catch (_) {}
+      tocBtn?.addEventListener('click', () => {
+        applyTocHidden(grid?.dataset.tocHidden !== 'true');
+      });
+      document.addEventListener('keydown', (e) => {
+        const tag = (e.target?.tagName || '').toLowerCase();
+        if (tag === 'input' || tag === 'textarea') return;
+        if (e.key === '\\' && !e.metaKey && !e.ctrlKey && !e.altKey) {
+          e.preventDefault();
+          applyTocHidden(grid?.dataset.tocHidden !== 'true');
+        }
+      });
+
+      // 3. Personal Review Mode (blur-to-reveal on blockquotes & table answer cells)
+      const reviewBtn = document.getElementById('toggleReviewBtn');
+      const setReview = (on) => {
+        if (!prose) return;
+        prose.dataset.reviewMode = on ? 'on' : 'off';
+        if (reviewBtn) {
+          reviewBtn.textContent = on ? '自测模式：开' : '自测模式：关';
+          reviewBtn.style.borderColor = on ? 'var(--color-accent)' : 'var(--color-ink-800)';
+          reviewBtn.style.color = on ? 'var(--color-accent)' : 'var(--text-body)';
+        }
+        prose.querySelectorAll('.is-revealed').forEach((el) => el.classList.remove('is-revealed'));
+      };
+      reviewBtn?.addEventListener('click', () => {
+        setReview(prose?.dataset.reviewMode !== 'on');
+      });
+      prose?.addEventListener('click', (e) => {
+        if (prose.dataset.reviewMode !== 'on') return;
+        const target = e.target.closest('blockquote, td:not(:first-child)');
+        if (target) target.classList.toggle('is-revealed');
+      });
+
+      // 4. Inject Copy button on every code block
+      prose?.querySelectorAll('pre').forEach((pre) => {
+        if (pre.parentElement?.classList.contains('os-code-wrap')) return;
+        const wrap = document.createElement('div');
+        wrap.className = 'os-code-wrap';
+        pre.parentNode.insertBefore(wrap, pre);
+        wrap.appendChild(pre);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'os-copy-btn';
+        btn.textContent = 'Copy';
+        btn.addEventListener('click', () => {
+          const code = pre.textContent || '';
+          const ok = () => {
+            btn.textContent = 'Copied';
+            setTimeout(() => { btn.textContent = 'Copy'; }, 1500);
+          };
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(code).then(ok).catch(ok);
+          } else {
+            ok();
+          }
+        });
+        wrap.appendChild(btn);
+      });
+
+      // 5. Smart Accordion TOC + Resume Reading Memory
       const links = Array.from(document.querySelectorAll('[data-toc-link]'));
-      if (!links.length || !('IntersectionObserver' in window)) return;
-      const bySlug = new Map(links.map((a) => [a.dataset.tocLink, a]));
-      const headings = Array.from(document.querySelectorAll('.os-prose h2[id], .os-prose h3[id]'));
-      const setActive = (id) => {
-        links.forEach((a) => {
-          const on = a.dataset.tocLink === id;
-          a.style.opacity = on ? '1' : '0.62';
-          a.style.color = on ? 'var(--color-accent)' : 'var(--text-body)';
-          a.style.fontWeight = on ? '600' : '400';
+      const expandAllBtn = document.getElementById('tocExpandAllBtn');
+      let expandAll = false;
+
+      const syncGroups = (activeH2Slug) => {
+        document.querySelectorAll('[data-toc-children]').forEach((ul) => {
+          const show = expandAll || ul.dataset.tocChildren === activeH2Slug;
+          ul.classList.toggle('hidden', !show);
         });
       };
-      const io = new IntersectionObserver(
-        (entries) => {
-          const visible = entries.filter((e) => e.isIntersecting);
-          if (visible.length) setActive(visible[0].target.id);
-        },
-        { rootMargin: '-80px 0px -70% 0px', threshold: 0 }
-      );
-      headings.forEach((h) => { if (bySlug.has(h.id)) io.observe(h); });
+      expandAllBtn?.addEventListener('click', () => {
+        expandAll = !expandAll;
+        expandAllBtn.textContent = expandAll ? '仅看当前' : '展开子节';
+        syncGroups(lastActiveH2);
+      });
+
+      const STORAGE_KEY = `os-last-pos:${slug}`;
+      let lastActiveH2 = '';
+
+      // Show resume banner if user previously read past the first section
+      try {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        if (saved && saved.id && saved.title && window.scrollY < 120) {
+          const banner = document.getElementById('osResumeBanner');
+          const titleEl = document.getElementById('osResumeTitle');
+          if (banner && titleEl && document.getElementById(saved.id)) {
+            titleEl.textContent = saved.title;
+            banner.classList.remove('hidden');
+            document.getElementById('osResumeJump')?.addEventListener('click', () => {
+              document.getElementById(saved.id)?.scrollIntoView({ behavior: 'smooth' });
+              banner.classList.add('hidden');
+            });
+            document.getElementById('osResumeDismiss')?.addEventListener('click', () => {
+              banner.classList.add('hidden');
+            });
+          }
+        }
+      } catch (_) {}
+
+      if (links.length && 'IntersectionObserver' in window) {
+        const h2s = Array.from(document.querySelectorAll('.os-prose h2[id]'));
+        const allHeadings = Array.from(document.querySelectorAll('.os-prose h2[id], .os-prose h3[id]'));
+        const setActive = (id) => {
+          links.forEach((a) => {
+            const on = a.dataset.tocLink === id;
+            a.style.opacity = on ? '1' : '0.62';
+            a.style.color = on ? 'var(--color-accent)' : 'var(--text-body)';
+            a.style.fontWeight = on ? '600' : '400';
+          });
+          // Find parent h2 for accordion expansion & resume memory
+          const el = document.getElementById(id);
+          if (el) {
+            let parentH2 = el.tagName === 'H2' ? el : null;
+            if (!parentH2) {
+              for (let i = h2s.length - 1; i >= 0; i--) {
+                if (h2s[i].offsetTop <= el.offsetTop) { parentH2 = h2s[i]; break; }
+              }
+            }
+            if (parentH2) {
+              lastActiveH2 = parentH2.id;
+              syncGroups(lastActiveH2);
+              if (h2s.indexOf(parentH2) >= 2) {
+                try {
+                  localStorage.setItem(STORAGE_KEY, JSON.stringify({ id: parentH2.id, title: parentH2.textContent?.trim() || '' }));
+                } catch (_) {}
+              }
+            }
+          }
+        };
+        const io = new IntersectionObserver(
+          (entries) => {
+            const vis = entries.filter((e) => e.isIntersecting);
+            if (vis.length) setActive(vis[0].target.id);
+          },
+          { rootMargin: '-80px 0px -70% 0px', threshold: 0 }
+        );
+        allHeadings.forEach((h) => io.observe(h));
+      }
     })();
   </script>
 </Layout>

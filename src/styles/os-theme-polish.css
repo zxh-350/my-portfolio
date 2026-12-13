@@ -1,0 +1,234 @@
+/* ==========================================================================
+ * zxh_fries OS Column & 3-Theme Multi-Dimensional Polish
+ * - Fixes invisible light-mode Logo/text (text-slate-100/200 in swiss theme)
+ * - Tailors reading rhythm & surface personality for linear / swiss / warm
+ * - Thin/subtle TOC scrollbar, collapsible Zen mode, Review Mode blur-to-reveal
+ * ========================================================================== */
+
+/* 1. Fix light-mode (`swiss` 纸白) contrast for hardcoded light text in navbar/footer */
+:root[data-theme="swiss"] header .text-slate-100,
+:root[data-theme="swiss"] header .text-slate-200,
+:root[data-theme="swiss"] header .text-white,
+:root[data-theme="swiss"] footer .text-slate-100,
+:root[data-theme="swiss"] footer .text-slate-200 {
+  color: var(--text-strong) !important;
+}
+:root[data-theme="swiss"] header .text-slate-300,
+:root[data-theme="swiss"] header .text-slate-400,
+:root[data-theme="swiss"] footer .text-slate-400 {
+  color: var(--text-body) !important;
+}
+
+/* 2. Top 2px reading progress bar */
+#osProgressBar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 2px;
+  width: 0%;
+  background: var(--color-accent);
+  z-index: 60;
+  pointer-events: none;
+  transition: width 0.08s linear;
+}
+
+/* 3. Collapsible sidebar & Zen centered reading layout */
+.os-reader-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 2.5rem;
+  align-items: start;
+}
+@media (min-width: 1280px) {
+  .os-reader-grid {
+    grid-template-columns: minmax(0, 48rem) 16rem;
+    justify-content: center;
+  }
+  .os-reader-grid[data-toc-hidden="true"] {
+    grid-template-columns: minmax(0, 48rem);
+  }
+  .os-reader-grid[data-toc-hidden="true"] .os-toc-aside {
+    display: none;
+  }
+}
+
+/* 4. Subtle, unobtrusive TOC scrollbar */
+.os-toc-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--color-ink-700) 45%, transparent) transparent;
+}
+.os-toc-scroll::-webkit-scrollbar {
+  width: 3px;
+}
+.os-toc-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.os-toc-scroll::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--color-ink-700) 40%, transparent);
+  border-radius: 9999px;
+}
+.os-toc-scroll:hover::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--color-ink-700) 75%, transparent);
+}
+
+/* 5. Theme-tailored Prose Typography */
+.os-title-balance {
+  text-wrap: balance;
+}
+.os-prose {
+  color: var(--text-body);
+  line-height: 1.82;
+  font-size: 0.965rem;
+}
+:root[data-theme="swiss"] .os-prose {
+  color: #27272a;
+  line-height: 1.8;
+}
+:root[data-theme="warm"] .os-prose {
+  line-height: 1.88;
+  letter-spacing: 0.01em;
+}
+.os-prose h2 {
+  color: var(--text-strong);
+  font-size: 1.32rem;
+  font-weight: 700;
+  margin-top: 2.6rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.45rem;
+  border-bottom: 1px solid var(--color-ink-800);
+  scroll-margin-top: 5.5rem;
+}
+.os-prose h3 {
+  color: var(--text-strong);
+  font-size: 1.06rem;
+  font-weight: 600;
+  margin-top: 1.8rem;
+  margin-bottom: 0.65rem;
+  scroll-margin-top: 5.5rem;
+}
+.os-prose p { margin: 0.9rem 0; }
+.os-prose strong { color: var(--text-strong); font-weight: 600; }
+.os-prose ul, .os-prose ol { margin: 0.85rem 0; padding-left: 1.4rem; }
+.os-prose ul { list-style: disc; }
+.os-prose ol { list-style: decimal; }
+.os-prose li { margin: 0.35rem 0; }
+.os-prose blockquote {
+  margin: 1.25rem 0;
+  padding: 0.9rem 1.15rem;
+  border-left: 3px solid var(--color-accent);
+  background: var(--surface-subtle);
+  border-radius: 0 8px 8px 0;
+}
+:root[data-theme="swiss"] .os-prose blockquote {
+  background: #f4f3ef;
+  border-radius: 0 4px 4px 0;
+}
+.os-prose blockquote p { margin: 0.25rem 0; }
+
+/* Code blocks with copy button wrapper */
+.os-code-wrap {
+  position: relative;
+  margin: 1.25rem 0;
+}
+.os-code-wrap pre {
+  margin: 0 !important;
+  padding: 1rem 1.15rem;
+  border-radius: 10px;
+  border: 1px solid var(--color-ink-800);
+  background: var(--surface-subtle);
+  overflow-x: auto;
+  font-size: 0.84rem;
+  line-height: 1.62;
+}
+:root[data-theme="swiss"] .os-code-wrap pre {
+  background: #f3f4f6;
+  border-color: #e4e4e7;
+  border-radius: 6px;
+}
+.os-copy-btn {
+  position: absolute;
+  top: 0.55rem;
+  right: 0.55rem;
+  font-family: ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--color-ink-800);
+  background: var(--surface-card);
+  color: var(--text-body);
+  opacity: 0;
+  transition: opacity 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+  cursor: pointer;
+}
+.os-code-wrap:hover .os-copy-btn,
+.os-copy-btn:focus-visible {
+  opacity: 1;
+}
+.os-copy-btn:hover {
+  border-color: var(--color-accent);
+  color: var(--color-accent);
+}
+@media (hover: none) {
+  .os-copy-btn { opacity: 0.85; }
+}
+
+.os-prose :not(pre) > code {
+  font-family: ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
+  font-size: 0.85em;
+  padding: 0.12rem 0.38rem;
+  border-radius: 5px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--color-ink-800);
+  color: var(--text-strong);
+}
+
+.os-prose table {
+  width: 100%;
+  display: block;
+  overflow-x: auto;
+  border-collapse: collapse;
+  margin: 1.3rem 0;
+  font-size: 0.86rem;
+}
+.os-prose th, .os-prose td {
+  padding: 0.62rem 0.85rem;
+  border: 1px solid var(--color-ink-800);
+  text-align: left;
+  vertical-align: top;
+}
+.os-prose th {
+  background: var(--surface-subtle);
+  color: var(--text-strong);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.os-prose details.os-fold {
+  margin: 1.8rem 0;
+  padding: 0.9rem 1.1rem;
+  border: 1px solid var(--color-ink-800);
+  border-radius: 10px;
+  background: var(--surface-card);
+}
+.os-prose details.os-fold > summary {
+  cursor: pointer;
+  font-weight: 600;
+  color: var(--text-strong);
+  font-size: 0.92rem;
+}
+
+/* 6. Personal Review Mode (Self-Quiz Blur-to-Reveal) */
+.os-prose[data-review-mode="on"] blockquote,
+.os-prose[data-review-mode="on"] td:not(:first-child) {
+  filter: blur(5px);
+  transition: filter 0.2s ease;
+  cursor: pointer;
+  user-select: none;
+}
+.os-prose[data-review-mode="on"] blockquote:hover,
+.os-prose[data-review-mode="on"] blockquote.is-revealed,
+.os-prose[data-review-mode="on"] td:not(:first-child):hover,
+.os-prose[data-review-mode="on"] td:not(:first-child).is-revealed {
+  filter: none;
+  user-select: text;
+}
