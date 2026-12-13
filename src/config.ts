@@ -21,5 +21,6 @@ export const nav = [
   { href: '/', label: '首页' },
   { href: '/projects', label: '作品' },
   { href: '/notes', label: '笔记' },
+  { href: '/os', label: '操作系统' },
   { href: '/about', label: '关于' },
 ];

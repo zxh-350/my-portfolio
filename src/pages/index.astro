@@ -1,7 +1,8 @@
-﻿---
+---
 import { getCollection } from 'astro:content';
 import Layout from '../components/Layout.astro';
 import FlagshipPreview from '../components/FlagshipPreview.astro';
+import OsProgressCard from '../components/OsProgressCard.astro';
 // NOTE FOR AGENT: adjust this import path if your `withBase` helper lives in `../lib/url` or `../utils/base`
 import { withBase } from '../lib/paths';
 
@@ -333,6 +334,9 @@ const recentNotes = allNotes
         </a>
       </div>
     </section>
+
+    <!-- OS COLUMN (CSAPP 逐章笔记进度) -->
+    <OsProgressCard />
 
     <!-- NOTES (Dynamic from getCollection('notes') — single source of truth!) -->
     <section id="notes" class="space-y-7 scroll-mt-24">

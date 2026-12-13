@@ -1,0 +1,256 @@
+﻿---
+import { getCollection, render } from 'astro:content';
+// KaTeX 仅在正文页加载：OS 笔记可能含公式（如虚拟内存章节），首页与目录页不需要
+import 'katex/dist/katex.min.css';
+import Layout from '../../components/Layout.astro';
+// NOTE FOR AGENT: 对齐你仓库中 withBase 的实际导入路径
+import { withBase } from '../../lib/paths';
+
+export async function getStaticPaths() {
+  const entries = (await getCollection('os')).sort((a, b) => a.data.order - b.data.order);
+  return entries.map((entry, idx) => ({
+    params: { slug: entry.slug ?? entry.id.replace(/\.mdx?$/, '') },
+    props: {
+      entry,
+      prev: entries[idx - 1] ?? null,
+      next: entries[idx + 1] ?? null,
+    },
+  }));
+}
+
+const { entry, prev, next } = Astro.props;
+// Astro 5 用 render(entry)；若为 Astro 4 请改为 await entry.render()
+const { Content, headings } = await render(entry);
+const toc = headings.filter((h) => h.depth === 2 || h.depth === 3);
+
+const dateStr = new Date(entry.data.date).toISOString().slice(0, 10);
+const updatedStr = entry.data.updated ? new Date(entry.data.updated).toISOString().slice(0, 10) : null;
+const getSlug = (item: any) => item.slug ?? item.id.replace(/\.mdx?$/, '');
+---
+
+<Layout title={`${entry.data.title} · zxh_fries`} description={entry.data.summary}>
+  <div class="max-w-6xl mx-auto px-5 sm:px-8 py-12">
+    <div class="mb-8">
+      <a href={withBase('/os')} class="text-xs font-mono opacity-70 hover:underline">
+        ← 返回操作系统学习记录
+      </a>
+    </div>
+
+    <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_230px] gap-10 items-start">
+      <!-- Main Article Column -->
+      <article class="min-w-0 max-w-3xl space-y-8">
+        <header class="space-y-4 pb-6 border-b" style="border-color: var(--color-ink-800);">
+          <div class="flex flex-wrap items-center gap-2.5 text-xs font-mono">
+            <span class="font-semibold" style="color: var(--color-accent);">{entry.data.chapter}</span>
+            <span class="px-2 py-0.5 rounded-full" style="background: color-mix(in srgb, var(--color-accent) 14%, transparent); color: var(--color-accent);">
+              {entry.data.status}
+            </span>
+            <span class="opacity-60">创建 {dateStr}</span>
+            {updatedStr && <span class="opacity-60">· 更新 {updatedStr}</span>}
+          </div>
+
+          <h1 class="text-2xl sm:text-4xl font-bold tracking-tight leading-snug" style="color: var(--text-strong);">
+            {entry.data.title}
+          </h1>
+
+          <p class="text-sm sm:text-base leading-relaxed opacity-85">
+            {entry.data.summary}
+          </p>
+        </header>
+
+        <!-- Mobile Collapsible TOC -->
+        {toc.length > 0 && (
+          <details
+            class="xl:hidden p-4 border text-xs"
+            style="background: var(--surface-card); border-color: var(--color-ink-800); border-radius: var(--radius-sm);"
+          >
+            <summary class="font-mono font-semibold cursor-pointer" style="color: var(--text-strong);">
+              文章目录（{toc.length} 节）
+            </summary>
+            <ul class="mt-3 space-y-1.5">
+              {toc.map((h) => (
+                <li class={h.depth === 3 ? 'pl-3 opacity-75' : ''}>
+                  <a href={`#${h.slug}`} class="hover:underline">{h.text}</a>
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+
+        <!-- Rendered Markdown Body -->
+        <div class="os-prose">
+          <Content />
+        </div>
+
+        <!-- Prev / Next Navigation -->
+        {(prev || next) && (
+          <nav class="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-8 border-t text-xs" style="border-color: var(--color-ink-800);">
+            <div>
+              {prev && (
+                <a
+                  href={withBase(`/os/${getSlug(prev)}`)}
+                  class="block p-4 border space-y-1 hover:opacity-90"
+                  style="background: var(--surface-card); border-color: var(--color-ink-800); border-radius: var(--radius-sm);"
+                >
+                  <div class="font-mono opacity-60">← 上一章</div>
+                  <div class="font-semibold" style="color: var(--text-strong);">{prev.data.title}</div>
+                </a>
+              )}
+            </div>
+            <div>
+              {next && (
+                <a
+                  href={withBase(`/os/${getSlug(next)}`)}
+                  class="block p-4 border space-y-1 text-right hover:opacity-90"
+                  style="background: var(--surface-card); border-color: var(--color-ink-800); border-radius: var(--radius-sm);"
+                >
+                  <div class="font-mono opacity-60">下一章 →</div>
+                  <div class="font-semibold" style="color: var(--text-strong);">{next.data.title}</div>
+                </a>
+              )}
+            </div>
+          </nav>
+        )}
+      </article>
+
+      <!-- Desktop Sticky Right-side TOC -->
+      {toc.length > 0 && (
+        <aside class="hidden xl:block sticky top-24 max-h-[calc(100vh-7rem)] overflow-y-auto pr-2">
+          <div class="text-[11px] font-mono uppercase tracking-widest opacity-55 mb-3">On This Page</div>
+          <ul id="osTocList" class="space-y-1.5 text-xs border-l pl-3" style="border-color: var(--color-ink-800);">
+            {toc.map((h) => (
+              <li class={h.depth === 3 ? 'pl-3' : ''}>
+                <a
+                  href={`#${h.slug}`}
+                  data-toc-link={h.slug}
+                  class="block py-0.5 opacity-65 hover:opacity-100 transition-opacity leading-snug"
+                  style="color: var(--text-body);"
+                >
+                  {h.text}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </aside>
+      )}
+    </div>
+  </div>
+
+  <style is:global>
+    .os-prose {
+      color: var(--text-body);
+      line-height: 1.82;
+      font-size: 0.96rem;
+    }
+    .os-prose h2 {
+      color: var(--text-strong);
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin-top: 2.6rem;
+      margin-bottom: 1rem;
+      padding-bottom: 0.45rem;
+      border-bottom: 1px solid var(--color-ink-800);
+      scroll-margin-top: 5.5rem;
+    }
+    .os-prose h3 {
+      color: var(--text-strong);
+      font-size: 1.08rem;
+      font-weight: 600;
+      margin-top: 1.8rem;
+      margin-bottom: 0.65rem;
+      scroll-margin-top: 5.5rem;
+    }
+    .os-prose p { margin: 0.9rem 0; }
+    .os-prose strong { color: var(--text-strong); font-weight: 600; }
+    .os-prose ul, .os-prose ol { margin: 0.85rem 0; padding-left: 1.4rem; }
+    .os-prose ul { list-style: disc; }
+    .os-prose ol { list-style: decimal; }
+    .os-prose li { margin: 0.35rem 0; }
+    .os-prose blockquote {
+      margin: 1.25rem 0;
+      padding: 0.85rem 1.1rem;
+      border-left: 3px solid var(--color-accent);
+      background: var(--surface-subtle);
+      border-radius: 0 8px 8px 0;
+    }
+    .os-prose blockquote p { margin: 0.25rem 0; }
+    .os-prose pre {
+      margin: 1.2rem 0;
+      padding: 1rem 1.15rem;
+      border-radius: 10px;
+      border: 1px solid var(--color-ink-800);
+      background: var(--surface-subtle);
+      overflow-x: auto;
+      font-size: 0.84rem;
+      line-height: 1.6;
+    }
+    .os-prose :not(pre) > code {
+      font-family: ui-monospace, "JetBrains Mono", Menlo, Consolas, monospace;
+      font-size: 0.85em;
+      padding: 0.12rem 0.38rem;
+      border-radius: 5px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--color-ink-800);
+      color: var(--text-strong);
+    }
+    .os-prose table {
+      width: 100%;
+      display: block;
+      overflow-x: auto;
+      border-collapse: collapse;
+      margin: 1.3rem 0;
+      font-size: 0.86rem;
+    }
+    .os-prose th, .os-prose td {
+      padding: 0.6rem 0.85rem;
+      border: 1px solid var(--color-ink-800);
+      text-align: left;
+      vertical-align: top;
+    }
+    .os-prose th {
+      background: var(--surface-subtle);
+      color: var(--text-strong);
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .os-prose details.os-fold {
+      margin: 1.8rem 0;
+      padding: 0.9rem 1.1rem;
+      border: 1px solid var(--color-ink-800);
+      border-radius: 10px;
+      background: var(--surface-card);
+    }
+    .os-prose details.os-fold > summary {
+      cursor: pointer;
+      font-weight: 600;
+      color: var(--text-strong);
+      font-size: 0.92rem;
+    }
+  </style>
+
+  <script is:inline>
+    (() => {
+      // Active TOC highlight via IntersectionObserver
+      const links = Array.from(document.querySelectorAll('[data-toc-link]'));
+      if (!links.length || !('IntersectionObserver' in window)) return;
+      const bySlug = new Map(links.map((a) => [a.dataset.tocLink, a]));
+      const headings = Array.from(document.querySelectorAll('.os-prose h2[id], .os-prose h3[id]'));
+      const setActive = (id) => {
+        links.forEach((a) => {
+          const on = a.dataset.tocLink === id;
+          a.style.opacity = on ? '1' : '0.62';
+          a.style.color = on ? 'var(--color-accent)' : 'var(--text-body)';
+          a.style.fontWeight = on ? '600' : '400';
+        });
+      };
+      const io = new IntersectionObserver(
+        (entries) => {
+          const visible = entries.filter((e) => e.isIntersecting);
+          if (visible.length) setActive(visible[0].target.id);
+        },
+        { rootMargin: '-80px 0px -70% 0px', threshold: 0 }
+      );
+      headings.forEach((h) => { if (bySlug.has(h.id)) io.observe(h); });
+    })();
+  </script>
+</Layout>

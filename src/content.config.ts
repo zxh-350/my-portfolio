@@ -1,4 +1,4 @@
-﻿import { defineCollection, z } from 'astro:content';
+import { defineCollection, z } from 'astro:content';
 import { glob } from 'astro/loaders';
 
 /**
@@ -36,4 +36,21 @@ const projects = defineCollection({
   }),
 });
 
-export const collections = { notes, projects };
+/** 操作系统专栏：CSAPP 逐章笔记，供 /os 目录与进度卡读取。 */
+const os = defineCollection({
+  loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/os' }),
+  schema: z.object({
+    title: z.string(),
+    // 如 "Ch.8" / "Ch.10" / "Lab"
+    chapter: z.string(),
+    // 章节排序，避免乱序
+    order: z.number().default(99),
+    status: z.enum(['进行中', '已完结', '实验']).default('进行中'),
+    date: z.coerce.date(),
+    updated: z.coerce.date().optional(),
+    summary: z.string(),
+    tags: z.array(z.string()).default([]),
+  }),
+});
+
+export const collections = { notes, projects, os };

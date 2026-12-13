@@ -12,6 +12,8 @@ const notes = (await getCollection('notes', ({ data }) => !data.draft)).sort(
   (a, b) => b.data.date.getTime() - a.data.date.getTime(),
 );
 
+const osEntries = (await getCollection('os')).sort((a, b) => a.data.order - b.data.order);
+
 const items = [
   ...works.map((w, i) => ({
     label: `${String(i + 1).padStart(2, '0')} ${w.title}`,
@@ -24,6 +26,12 @@ const items = [
     tag: '笔记',
     href: withBase(`/notes/${n.id}`),
     keywords: `${n.data.title} ${n.data.summary} ${n.data.tags.join(' ')}`.toLowerCase(),
+  })),
+  ...osEntries.map((e) => ({
+    label: `${e.data.chapter} ${e.data.title}`,
+    tag: '系统',
+    href: withBase(`/os/${e.slug ?? e.id.replace(/\.mdx?$/, '')}`),
+    keywords: `${e.data.chapter} ${e.data.title} ${e.data.summary} ${e.data.tags.join(' ')}`.toLowerCase(),
   })),
 ];
 
