@@ -1,7 +1,6 @@
 ---
 import '../styles/global.css';
-// KaTeX 样式与字体从 node_modules 打包，不依赖任何 CDN（离线也能正确显示公式）
-import 'katex/dist/katex.min.css';
+import CommandPalette from './CommandPalette.astro';
 import { nav, site } from '../config';
 import { currentPath, withBase } from '../lib/paths';
 
@@ -21,9 +20,13 @@ const isCurrent = (href: string) =>
 
 const themes = [
   { id: 'linear', label: '极客', dot: '#6ea8fe', title: 'Linear 极客工具风（默认）' },
-  { id: 'swiss', label: '瑞士', dot: '#f4f4f5', title: '瑞士网格 / 编辑部风' },
+  { id: 'swiss', label: '瑞士', dot: '#111827', title: '瑞士编辑部风（浅色）' },
   { id: 'warm', label: '暖暗', dot: '#e5a567', title: '柔和暖暗 / 个人工作室风' },
 ] as const;
+
+// 与 global.css 的 --color-ink-950 保持一致
+const THEME_COLORS = { linear: '#090c10', swiss: '#f8f9fb', warm: '#12100e' };
+const DEFAULT_THEME_COLOR = THEME_COLORS.linear;
 ---
 
 <!doctype html>
@@ -44,15 +47,21 @@ const themes = [
     <link rel="icon" type="image/png" sizes="32x32" href={withBase('/fries-32.png')} />
     <link rel="apple-touch-icon" sizes="180x180" href={withBase('/fries-180.png')} />
     <link rel="manifest" href={withBase('/site.webmanifest')} />
-    <meta name="theme-color" content="#090c10" id="meta-theme-color" />
-    <meta name="color-scheme" content="dark" />
-    <script is:inline>
+    <meta name="theme-color" content={DEFAULT_THEME_COLOR} id="meta-theme-color" />
+    <meta name="color-scheme" content="light dark" />
+    <script is:inline define:vars={{ THEME_COLORS }}>
       (() => {
         const VALID = ['linear', 'swiss', 'warm'];
-        const COLORS = { linear: '#090c10', swiss: '#070708', warm: '#12100e' };
+        const COLORS = THEME_COLORS;
+        // 支持 ?theme=swiss 直接指定主题（便于分享特定风格链接）
+        const fromUrl = new URLSearchParams(location.search).get('theme');
         try {
           const saved = localStorage.getItem('portfolio-theme');
-          const theme = saved && VALID.includes(saved) ? saved : 'linear';
+          const theme = fromUrl && VALID.includes(fromUrl)
+            ? fromUrl
+            : saved && VALID.includes(saved)
+              ? saved
+              : 'linear';
           document.documentElement.dataset.theme = theme;
           const meta = document.getElementById('meta-theme-color');
           if (meta) meta.setAttribute('content', COLORS[theme]);
@@ -101,6 +110,20 @@ const themes = [
             }
           </nav>
 
+          <button
+            type="button"
+            id="openCmdBtn"
+            class="btn-secondary !px-2 !py-1.5 text-[11px]"
+            aria-label="打开检索面板（Ctrl+K 或 ⌘K）"
+            title="检索项目与笔记（Ctrl+K / ⌘K）"
+          >
+            <span>检索</span>
+            <kbd
+              class="ml-1 rounded border border-ink-800 px-1 py-0.5 font-mono text-[10px] text-slate-500"
+              >⌘K</kbd
+            >
+          </button>
+
           <div class="theme-switcher" role="group" aria-label="切换页面视觉风格">
             {
               themes.map((t) => (
@@ -141,10 +164,12 @@ const themes = [
       </div>
     </footer>
 
-    <script is:inline>
+    <CommandPalette />
+
+    <script is:inline define:vars={{ THEME_COLORS }}>
       (() => {
         const VALID = ['linear', 'swiss', 'warm'];
-        const COLORS = { linear: '#090c10', swiss: '#070708', warm: '#12100e' };
+        const COLORS = THEME_COLORS;
         const buttons = Array.from(document.querySelectorAll('[data-theme-choice]'));
 
         const applyTheme = (theme) => {
@@ -187,6 +212,32 @@ const themes = [
             }, 1800);
           });
         });
+
+        // 鼠标跟随柔光：只对细指针 + 允许动效的设备启用
+        const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+        const finePointer = !window.matchMedia || window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+        if (!reduceMotion && finePointer) {
+          let rafPending = false;
+          let last = null;
+          document.addEventListener(
+            'pointermove',
+            (e) => {
+              const card = e.target?.closest?.('.spotlight');
+              if (!card) return;
+              last = { card, x: e.clientX, y: e.clientY };
+              if (rafPending) return;
+              rafPending = true;
+              requestAnimationFrame(() => {
+                rafPending = false;
+                if (!last) return;
+                const rect = last.card.getBoundingClientRect();
+                last.card.style.setProperty('--mx', `${(last.x - rect.left).toFixed(1)}px`);
+                last.card.style.setProperty('--my', `${(last.y - rect.top).toFixed(1)}px`);
+              });
+            },
+            { passive: true }
+          );
+        }
       })();
     </script>
   </body>

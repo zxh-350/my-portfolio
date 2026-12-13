@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 首页与「作品」「关于」共用的数据（单一来源，改一处三处生效）。
  *
  * 写作原则：
@@ -112,11 +112,10 @@ export const works: Work[] = [
   },
 ];
 
-/** 能力：按「手写过、跑通过」收录，不做熟练度排序 */
+/** 技能：四组，不写额外说明 */
 export const capabilities = [
   {
     group: 'AI 应用',
-    note: '工作流与评测',
     items: [
       '本地大模型（Ollama / DeepSeek）',
       'Structured Output（Pydantic / JSON Schema）',
@@ -126,17 +125,14 @@ export const capabilities = [
   },
   {
     group: '语言',
-    note: '手写过、跑通过',
     items: ['Python（FastAPI、FFmpeg 自动化脚本）', 'TypeScript、React', 'C++17（STL、并发、CMake）'],
   },
   {
     group: '算法',
-    note: '按题记录错因',
     items: ['图论：拓扑排序、最短路', '搜索与剪枝', '动态规划', '对拍与反例构造'],
   },
   {
     group: '工程',
-    note: '写完会验证',
     items: ['单元测试、ThreadSanitizer', 'Git、GitHub Actions', 'Astro、Tailwind'],
   },
 ];

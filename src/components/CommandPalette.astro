@@ -1,0 +1,170 @@
+---
+/**
+ * ⌘K / Ctrl+K 检索面板。
+ * 数据源：src/data/profile.ts 的 works + 内容集合 notes，不引入第二套数据。
+ * 支持 ↑/↓ 选择、Enter 跳转、Esc 关闭。
+ */
+import { getCollection } from 'astro:content';
+import { works } from '../data/profile';
+import { withBase } from '../lib/paths';
+
+const notes = (await getCollection('notes', ({ data }) => !data.draft)).sort(
+  (a, b) => b.data.date.getTime() - a.data.date.getTime(),
+);
+
+const items = [
+  ...works.map((w, i) => ({
+    label: `${String(i + 1).padStart(2, '0')} ${w.title}`,
+    tag: '项目',
+    href: withBase(w.href),
+    keywords: `${w.title} ${w.summary} ${w.tags.join(' ')}`.toLowerCase(),
+  })),
+  ...notes.map((n) => ({
+    label: n.data.title,
+    tag: '笔记',
+    href: withBase(`/notes/${n.id}`),
+    keywords: `${n.data.title} ${n.data.summary} ${n.data.tags.join(' ')}`.toLowerCase(),
+  })),
+];
+
+---
+
+<div
+  id="cmdModal"
+  class="fixed inset-0 z-50 hidden items-start justify-center px-4 pt-20"
+  style="background: rgba(0, 0, 0, 0.5); backdrop-filter: blur(4px);"
+  role="dialog"
+  aria-modal="true"
+  aria-label="检索项目与笔记"
+>
+  <div
+    class="w-full max-w-lg overflow-hidden rounded-xl border border-ink-800"
+    style="background: var(--surface-card-hover); box-shadow: var(--card-shadow-hover);"
+  >
+    <div class="flex items-center gap-2 border-b border-ink-800 px-4 py-3">
+      <input
+        id="cmdInput"
+        type="text"
+        placeholder="搜索项目或笔记…"
+        class="w-full bg-transparent text-sm outline-none"
+        style="color: var(--text-strong);"
+        autocomplete="off"
+        spellcheck="false"
+      />
+      <button
+        type="button"
+        id="closeCmdBtn"
+        class="shrink-0 rounded border border-ink-800 px-1.5 py-0.5 font-mono text-[10px] text-slate-500"
+        aria-label="关闭检索"
+      >
+        ESC
+      </button>
+    </div>
+    <div id="cmdList" class="max-h-72 overflow-y-auto p-2 text-sm"></div>
+    <div
+      class="flex items-center justify-between border-t border-ink-800 px-4 py-2 font-mono text-[10px] text-slate-500"
+    >
+      <span>↑↓ 选择 · Enter 打开 · Esc 关闭</span>
+      <span id="cmdCount"></span>
+    </div>
+  </div>
+</div>
+
+<script is:inline define:vars={{ items }}>
+  (() => {
+    const modal = document.getElementById('cmdModal');
+    const input = document.getElementById('cmdInput');
+    const list = document.getElementById('cmdList');
+    const countEl = document.getElementById('cmdCount');
+    const openBtn = document.getElementById('openCmdBtn');
+    const closeBtn = document.getElementById('closeCmdBtn');
+    if (!modal || !input || !list || !openBtn) return;
+
+    let selected = 0;
+    let filtered = items.slice();
+
+    const escapeHtml = (s) =>
+      String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    const render = () => {
+      if (selected >= filtered.length) selected = Math.max(0, filtered.length - 1);
+      if (countEl) countEl.textContent = `${filtered.length} / ${items.length}`;
+      list.innerHTML = filtered.length
+        ? filtered
+            .map(
+              (item, idx) => `
+        <a href="${item.href}" data-idx="${idx}"
+           class="flex items-center justify-between gap-3 rounded-md px-3 py-2 transition-colors"
+           style="background:${idx === selected ? 'var(--surface-subtle)' : 'transparent'};
+                  color:${idx === selected ? 'var(--text-strong)' : 'var(--text-body)'};">
+          <span class="truncate">${escapeHtml(item.label)}</span>
+          <span class="shrink-0 font-mono text-[10px] opacity-60">${escapeHtml(item.tag)}</span>
+        </a>`
+            )
+            .join('')
+        : '<div class="px-3 py-6 text-center text-xs opacity-60">没有匹配的项目或笔记</div>';
+      const active = list.querySelector(`[data-idx="${selected}"]`);
+      if (active) active.scrollIntoView({ block: 'nearest' });
+    };
+
+    const filter = (q) => {
+      const kw = q.trim().toLowerCase();
+      filtered = kw ? items.filter((i) => i.keywords.includes(kw)) : items.slice();
+      selected = 0;
+      render();
+    };
+
+    const open = () => {
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      input.value = '';
+      filter('');
+      input.focus();
+    };
+
+    const close = () => {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    };
+
+    openBtn.addEventListener('click', open);
+    closeBtn?.addEventListener('click', close);
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) close();
+    });
+
+    input.addEventListener('input', (e) => filter(e.target.value));
+
+    document.addEventListener('keydown', (e) => {
+      const isOpen = !modal.classList.contains('hidden');
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        isOpen ? close() : open();
+        return;
+      }
+      if (!isOpen) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        close();
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        if (filtered.length) {
+          selected = (selected + 1) % filtered.length;
+          render();
+        }
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        if (filtered.length) {
+          selected = (selected - 1 + filtered.length) % filtered.length;
+          render();
+        }
+      } else if (e.key === 'Enter') {
+        const target = filtered[selected];
+        if (target) {
+          e.preventDefault();
+          window.location.href = target.href;
+        }
+      }
+    });
+  })();
+</script>

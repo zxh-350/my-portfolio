@@ -46,27 +46,28 @@
 }
 
 :root[data-theme="swiss"] {
-  --color-ink-950: #070708;
-  --color-ink-900: #101012;
-  --color-ink-800: #26262a;
-  --color-ink-700: #45454c;
-  --color-accent: #f4f4f5;
-  --color-accent-soft: #ffffff;
+  /* 瑞士编辑部风：白底深字、锐利直角、细网格线 */
+  --color-ink-950: #f8f9fb;
+  --color-ink-900: #ffffff;
+  --color-ink-800: #e2e5ea;
+  --color-ink-700: #c3c8d1;
+  --color-accent: #111827;
+  --color-accent-soft: #2563eb;
 
-  --text-body: #d4d4d8;
-  --text-strong: #ffffff;
-  --surface-card: #0c0c0e;
-  --surface-card-hover: #131316;
-  --surface-subtle: #0a0a0c;
+  --text-body: #3f4753;
+  --text-strong: #0b1017;
+  --surface-card: #ffffff;
+  --surface-card-hover: #f4f6f9;
+  --surface-subtle: #f1f3f7;
   --card-highlight: none;
-  --card-shadow-hover: 0 0 0 1px rgba(255, 255, 255, 0.45);
+  --card-shadow-hover: 0 0 0 1px rgba(15, 23, 42, 0.35);
   --radius-card: 0.125rem;
   --radius-sm: 0.125rem;
   --radius-pill: 0.125rem;
-  --status-dot: #f97316;
-  --btn-primary-bg: #f4f4f5;
-  --btn-primary-text: #09090b;
-  --btn-primary-hover: #ffffff;
+  --status-dot: #ea580c;
+  --btn-primary-bg: #111827;
+  --btn-primary-text: #ffffff;
+  --btn-primary-hover: #374151;
 }
 
 :root[data-theme="warm"] {
@@ -79,9 +80,12 @@
 
   --text-body: #dfd8cf;
   --text-strong: #faf6f0;
-  --surface-card: color-mix(in srgb, var(--color-ink-900) 78%, transparent);
-  --surface-card-hover: color-mix(in srgb, var(--color-ink-900) 98%, transparent);
-  --surface-subtle: color-mix(in srgb, var(--color-ink-900) 50%, transparent);
+  /* 直接写死 rgba 而不用 color-mix：
+     Tailwind 编译 color-mix() 时会用 @theme 的默认值算一个静态回退值，
+     导致 warm 主题的卡片底色回退成 linear 的 #10151d。 */
+  --surface-card: rgba(27, 24, 20, 0.78);
+  --surface-card-hover: rgba(27, 24, 20, 0.98);
+  --surface-subtle: rgba(27, 24, 20, 0.5);
   --card-highlight: inset 0 1px 0 rgba(255, 234, 208, 0.07);
   --card-shadow-hover: 0 12px 32px -14px rgba(0, 0, 0, 0.72),
     0 0 0 1px color-mix(in srgb, var(--color-accent) 32%, transparent);
@@ -141,9 +145,10 @@ body::after {
 }
 
 :root[data-theme="swiss"] body::after {
+  /* 浅色主题下的网格线要用深色，否则白底上看不见 */
   background-image:
-    linear-gradient(to right, rgba(255, 255, 255, 0.045) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+    linear-gradient(to right, rgba(15, 23, 42, 0.06) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 23, 42, 0.06) 1px, transparent 1px);
   background-size: 48px 48px;
   mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.8), transparent 95%);
   -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.8), transparent 95%);
@@ -215,13 +220,13 @@ body::after {
   padding: 0.15rem 0.55rem;
   font-size: 11px;
   line-height: 1.4;
-  color: #aeb9c9;
+  color: var(--text-body);
 }
 
 :root[data-theme="swiss"] .tag-pill {
   font-family: var(--font-mono);
   letter-spacing: 0.02em;
-  color: #d4d4d8;
+  color: var(--text-body);
 }
 
 :root[data-theme="warm"] .tag-pill {
@@ -311,19 +316,66 @@ body::after {
   padding: 0.25rem 0.55rem;
   font-size: 11px;
   line-height: 1.2;
-  color: #94a3b8;
+  color: var(--text-body);
+  opacity: 0.75;
   cursor: pointer;
-  transition: background-color 150ms ease, color 150ms ease;
+  transition: background-color 150ms ease, color 150ms ease, opacity 150ms ease;
 }
 
 .theme-btn:hover {
   color: var(--text-strong);
+  opacity: 1;
 }
 
 .theme-btn[aria-pressed="true"] {
   background: var(--color-ink-800);
   color: var(--color-accent-soft);
   font-weight: 600;
+  opacity: 1;
+}
+
+/* ==========================================================================
+   鼠标跟随柔光：给卡片加 class="spotlight" 即生效
+   坐标由 Layout 里的 pointermove 写入 --mx / --my
+   ========================================================================== */
+.spotlight {
+  position: relative;
+  overflow: hidden;
+}
+
+.spotlight::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: 0;
+  background: radial-gradient(
+    260px circle at var(--mx, 50%) var(--my, 50%),
+    color-mix(in srgb, var(--color-accent) 13%, transparent),
+    transparent 72%
+  );
+  transition: opacity 280ms ease;
+  z-index: 1;
+}
+
+.spotlight:hover::after {
+  opacity: 1;
+}
+
+/* 浅色主题下柔光要更淡，否则在白底上像脏污 */
+:root[data-theme="swiss"] .spotlight::after {
+  background: radial-gradient(
+    260px circle at var(--mx, 50%) var(--my, 50%),
+    color-mix(in srgb, var(--color-accent-soft) 9%, transparent),
+    transparent 72%
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spotlight::after {
+    display: none;
+  }
 }
 
 /* ==========================================================================
@@ -397,7 +449,8 @@ body::after {
 .prose-note blockquote {
   border-left: 3px solid var(--color-ink-700);
   padding-left: 0.9rem;
-  color: #a9b6c7;
+  color: var(--text-body);
+  opacity: 0.85;
 }
 .prose-note table {
   width: 100%;

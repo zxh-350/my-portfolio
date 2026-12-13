@@ -1,0 +1,172 @@
+---
+/**
+ * 主打项目的静态视觉预览（纯 SVG，不搬 React 交互到首页）。
+ * variant: 'workflow' 合同归档流水线 / 'pipeline' SKU 两阶段匹配
+ */
+interface Props {
+  variant: 'workflow' | 'pipeline';
+}
+
+const { variant } = Astro.props;
+---
+
+{
+  variant === 'workflow' ? (
+    <svg
+      viewBox="0 0 400 132"
+      class="h-[132px] w-full"
+      role="img"
+      aria-label="合同归档流水线：安全解压 → 文本层/OCR → 结构化分类 → 规则校验 → 人工复核"
+    >
+      <defs>
+        <marker id="wf-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor" opacity="0.45" />
+        </marker>
+      </defs>
+
+      {/* 五个阶段 */}
+      {[
+        { x: 8, label: 'ZIP 解压', sub: '防路径穿越' },
+        { x: 88, label: '文本/OCR', sub: '可插拔' },
+        { x: 168, label: '分类抽取', sub: 'Structured' },
+        { x: 248, label: '规则校验', sub: '确定性' },
+        { x: 328, label: '人工复核', sub: 'HITL' },
+      ].map((step, i) => (
+        <g>
+          <rect
+            x={step.x}
+            y={30}
+            width={64}
+            height={46}
+            rx={6}
+            fill="var(--surface-subtle)"
+            stroke="var(--color-ink-800)"
+          />
+          <text
+            x={step.x + 32}
+            y={50}
+            text-anchor="middle"
+            font-size="9"
+            fill="var(--text-strong)"
+            font-family="var(--font-sans)"
+          >
+            {step.label}
+          </text>
+          <text
+            x={step.x + 32}
+            y={64}
+            text-anchor="middle"
+            font-size="7.5"
+            fill="var(--text-body)"
+            opacity="0.7"
+            font-family="var(--font-mono)"
+          >
+            {step.sub}
+          </text>
+          {i < 4 && (
+            <line
+              x1={step.x + 64}
+              y1={53}
+              x2={step.x + 80}
+              y2={53}
+              stroke="currentColor"
+              stroke-width="1"
+              opacity="0.4"
+              marker-end="url(#wf-arrow)"
+            />
+          )}
+        </g>
+      ))}
+
+      {/* 输出标注 */}
+      <text x={200} y={100} text-anchor="middle" font-size="8" fill="var(--text-body)" opacity="0.6" font-family="var(--font-mono)">
+        归档报告 + 缺失清单 + 异常定位
+      </text>
+      <text x={200} y={116} text-anchor="middle" font-size="7.5" fill="var(--text-body)" opacity="0.4" font-family="var(--font-mono)">
+        11/11 合成基准 · 召回 4/4
+      </text>
+    </svg>
+  ) : (
+    <svg
+      viewBox="0 0 400 132"
+      class="h-[132px] w-full"
+      role="img"
+      aria-label="SKU 两阶段匹配：规则初筛 → 视觉二次匹配 → 置信度路由 → 粗剪导出"
+    >
+      <defs>
+        <marker id="pl-arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="currentColor" opacity="0.45" />
+        </marker>
+      </defs>
+
+      {[
+        { x: 8, label: '规则初筛', sub: '目录/SKU' },
+        { x: 108, label: '视觉匹配', sub: '直方图+dHash' },
+        { x: 208, label: '置信度路由', sub: '≥0.80 自动' },
+        { x: 308, label: '粗剪导出', sub: 'FFmpeg' },
+      ].map((step, i) => (
+        <g>
+          <rect
+            x={step.x}
+            y={30}
+            width={84}
+            height={46}
+            rx={6}
+            fill="var(--surface-subtle)"
+            stroke="var(--color-ink-800)"
+          />
+          <text
+            x={step.x + 42}
+            y={50}
+            text-anchor="middle"
+            font-size="9"
+            fill="var(--text-strong)"
+            font-family="var(--font-sans)"
+          >
+            {step.label}
+          </text>
+          <text
+            x={step.x + 42}
+            y={64}
+            text-anchor="middle"
+            font-size="7.5"
+            fill="var(--text-body)"
+            opacity="0.7"
+            font-family="var(--font-mono)"
+          >
+            {step.sub}
+          </text>
+          {i < 3 && (
+            <line
+              x1={step.x + 84}
+              y1={53}
+              x2={step.x + 100}
+              y2={53}
+              stroke="currentColor"
+              stroke-width="1"
+              opacity="0.4"
+              marker-end="url(#pl-arrow)"
+            />
+          )}
+        </g>
+      ))}
+
+      {/* 人工抽检分支 */}
+      <path
+        d="M 250 76 L 250 96 L 160 96"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1"
+        opacity="0.35"
+        stroke-dasharray="3 2"
+        marker-end="url(#pl-arrow)"
+      />
+      <text x={205} y={110} text-anchor="middle" font-size="7.5" fill="var(--text-body)" opacity="0.55" font-family="var(--font-mono)">
+        低置信度 → 人工抽检队列
+      </text>
+      <text x={200} y={124} text-anchor="middle" font-size="7.5" fill="var(--text-body)" opacity="0.4" font-family="var(--font-mono)">
+        6/6 Top-1 · 6/6 粗剪通过
+      </text>
+    </svg>
+  )
+}

@@ -1,5 +1,7 @@
 ---
 import { getCollection, render } from 'astro:content';
+// KaTeX 只在笔记详情页加载：首页与列表页没有公式，不必背这 23KB CSS
+import 'katex/dist/katex.min.css';
 import { withBase } from '../../lib/paths';
 import Layout from '../../components/Layout.astro';
 
