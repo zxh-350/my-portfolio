@@ -195,25 +195,6 @@ const DEFAULT_THEME_COLOR = THEME_COLORS.linear;
           });
         });
 
-        // 一键复制邮箱通用处理（首页与关于页共用）
-        document.querySelectorAll('[data-copy-email]').forEach((el) => {
-          el.addEventListener('click', async () => {
-            const email = el.getAttribute('data-copy-email');
-            if (!email) return;
-            const labelEl = el.querySelector('[data-copy-label]');
-            const orig = labelEl ? labelEl.textContent : '';
-            try {
-              await navigator.clipboard.writeText(email);
-              if (labelEl) labelEl.textContent = '已复制邮箱 ✓';
-            } catch {
-              if (labelEl) labelEl.textContent = email;
-            }
-            setTimeout(() => {
-              if (labelEl && orig) labelEl.textContent = orig;
-            }, 1800);
-          });
-        });
-
         // 鼠标跟随柔光：只对细指针 + 允许动效的设备启用
         const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
         const finePointer = !window.matchMedia || window.matchMedia('(hover: hover) and (pointer: fine)').matches;

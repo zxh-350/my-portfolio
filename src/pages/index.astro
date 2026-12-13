@@ -50,14 +50,13 @@ const recentNotes = allNotes
         >
           浏览项目 ↓
         </a>
-        <button
-          type="button"
-          data-copy-email
-          class="px-4 py-2.5 rounded-xl text-sm border inline-flex items-center gap-2 transition-colors"
-          style="background: var(--surface-card); border-color: var(--color-ink-800); color: var(--text-strong);"
-        >
-          复制邮箱
-        </button>
+        <CopyEmail
+          user={site.emailUser}
+          domain={site.emailDomain}
+          label="复制邮箱"
+          variant="button"
+          class="!px-4 !py-2.5 !rounded-xl !text-sm"
+        />
         <a
           href="https://github.com/zxh-350"
           target="_blank"
