@@ -358,16 +358,25 @@ const recentNotes = allNotes
           return (
             <a
               href={withBase(`/notes/${slug}`)}
-              class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 px-5 py-4 transition-colors hover:opacity-95"
+              class="flex items-start justify-between gap-4 px-5 py-4 transition-colors hover:opacity-95"
               style="border-color: var(--color-ink-800);"
             >
-              <div class="flex items-baseline gap-4">
-                {dateStr && <span class="font-mono text-xs opacity-60 shrink-0">{dateStr}</span>}
-                <span class="text-sm font-medium" style="color: var(--text-strong);">{note.data.title}</span>
+              <div class="flex flex-col sm:flex-row sm:items-baseline gap-1.5 sm:gap-4 min-w-0 flex-1">
+                {dateStr && (
+                  <span class="font-mono text-xs opacity-60 shrink-0 w-24">{dateStr}</span>
+                )}
+                <div class="min-w-0 flex-1 space-y-1">
+                  <div class="text-sm font-medium leading-snug" style="color: var(--text-strong);">
+                    {note.data.title}
+                  </div>
+                  {note.data.problem && (
+                    <p class="text-xs opacity-60 line-clamp-1" style="color: var(--text-body);">
+                      {note.data.problem}
+                    </p>
+                  )}
+                </div>
               </div>
-              {note.data.problem && (
-                <span class="font-mono text-[11px] opacity-60 shrink-0">{note.data.problem}</span>
-              )}
+              <span class="font-mono text-xs opacity-45 shrink-0 pt-0.5">→</span>
             </a>
           );
         })}
