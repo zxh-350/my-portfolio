@@ -1,0 +1,105 @@
+---
+interface Props {
+  /** 邮箱用户名部分，例如 zxh.fries */
+  user?: string;
+  /** 邮箱域名部分，例如 foxmail.com */
+  domain?: string;
+  /** 按钮上显示的文案；留空时默认显示「邮箱」或动态拼出的地址 */
+  label?: string;
+  /** link: 页脚/行内文字样式；button: 卡片按钮样式 */
+  variant?: 'link' | 'button';
+  /** 是否在页面上直接渲染出邮箱地址（由 JS 运行时写入，避免静态 HTML 明文暴露） */
+  showAddress?: boolean;
+  class?: string;
+}
+
+const {
+  user = 'zxh.fries',
+  domain = 'foxmail.com',
+  label = '邮箱',
+  variant = 'link',
+  showAddress = false,
+  class: className = '',
+} = Astro.props;
+
+const baseClass =
+  variant === 'button'
+    ? 'inline-flex items-center gap-2 rounded-md border border-ink-800 px-3 py-1.5 text-sm transition-colors hover:border-accent cursor-pointer'
+    : 'inline-flex items-center gap-1 transition-colors hover:text-accent-soft cursor-pointer';
+---
+
+<button
+  type="button"
+  class:list={['js-copy-email', baseClass, className]}
+  data-u={user}
+  data-d={domain}
+  data-label={label}
+  data-show-address={showAddress ? '1' : '0'}
+  aria-label="复制联系邮箱"
+  style={variant === 'button' ? 'background: var(--surface-card); color: var(--text-strong);' : undefined}
+>
+  <span class="js-copy-email-text">{label}</span>
+</button>
+
+<script>
+  function initCopyEmailButtons() {
+    document.querySelectorAll<HTMLButtonElement>('.js-copy-email').forEach((btn) => {
+      if (btn.dataset.bound === '1') return;
+      btn.dataset.bound = '1';
+
+      const u = btn.dataset.u || '';
+      const d = btn.dataset.d || '';
+      const addr = u && d ? `${u}@${d}` : '';
+      const textEl = btn.querySelector<HTMLElement>('.js-copy-email-text');
+      const showAddr = btn.dataset.showAddress === '1';
+      const defaultLabel = showAddr && addr ? addr : (btn.dataset.label || '邮箱');
+
+      if (textEl && showAddr && addr) {
+        textEl.textContent = addr;
+      }
+      if (addr) {
+        btn.title = `点击复制 ${addr}`;
+      }
+
+      let timer: number | undefined;
+      btn.addEventListener('click', async () => {
+        if (!addr) return;
+        let copied = false;
+        try {
+          if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(addr);
+            copied = true;
+          }
+        } catch {
+          copied = false;
+        }
+        if (!copied) {
+          const ta = document.createElement('textarea');
+          ta.value = addr;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try {
+            copied = document.execCommand('copy');
+          } catch {
+            copied = false;
+          }
+          document.body.removeChild(ta);
+        }
+
+        if (textEl) {
+          textEl.textContent = copied ? `已复制 ${addr}` : addr;
+          window.clearTimeout(timer);
+          timer = window.setTimeout(() => {
+            textEl.textContent = defaultLabel;
+          }, 1800);
+        }
+      });
+    });
+  }
+
+  initCopyEmailButtons();
+  document.addEventListener('astro:page-load', initCopyEmailButtons);
+</script>

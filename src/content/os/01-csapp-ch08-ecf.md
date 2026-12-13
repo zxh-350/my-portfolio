@@ -93,6 +93,44 @@ tags: ["CSAPP", "进程", "信号", "系统编程"]
 
 ---
 
+<figure class="my-6">
+  <svg viewBox="0 0 720 270" width="100%" role="img" aria-label="异常表软硬协作与返回路径示意图" style="display:block;box-sizing:border-box;max-width:100%;height:auto;border:1px solid var(--color-ink-800);border-radius:var(--radius-card);background:var(--surface-card);padding:12px;">
+    <defs>
+      <marker id="ecf-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--color-accent)" />
+      </marker>
+      <marker id="ecf-arr-muted" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--text-body)" />
+      </marker>
+    </defs>
+    <rect x="16" y="24" width="176" height="148" rx="8" fill="var(--surface-subtle)" stroke="var(--color-ink-800)" stroke-width="1.2" />
+    <text x="30" y="48" font-size="11" font-family="var(--font-mono)" fill="var(--color-accent)">USER MODE · 用户态</text>
+    <rect x="30" y="64" width="148" height="36" rx="5" fill="var(--surface-card)" stroke="var(--color-ink-700)" stroke-width="1" />
+    <text x="104" y="86" text-anchor="middle" font-size="13" font-weight="600" fill="var(--text-strong)">I_current（触发指令）</text>
+    <rect x="30" y="114" width="148" height="36" rx="5" fill="var(--surface-card)" stroke="var(--color-ink-800)" stroke-width="1" />
+    <text x="104" y="136" text-anchor="middle" font-size="13" fill="var(--text-body)">I_next（下一条指令）</text>
+    <rect x="248" y="24" width="194" height="148" rx="8" fill="var(--surface-subtle)" stroke="var(--color-accent)" stroke-width="1.5" />
+    <text x="262" y="48" font-size="11" font-family="var(--font-mono)" fill="var(--color-accent)">HARDWARE · 硬件查表</text>
+    <text x="262" y="74" font-size="13" font-weight="600" fill="var(--text-strong)">1. 捕获事件 → 异常号 k</text>
+    <text x="262" y="96" font-size="12" fill="var(--text-body)">2. 保存当前 RIP / 状态</text>
+    <text x="262" y="118" font-size="12" fill="var(--text-body)">3. 查 Exception Table[k]</text>
+    <text x="262" y="140" font-size="12" fill="var(--text-body)">4. 切换至内核态跳转</text>
+    <rect x="498" y="24" width="206" height="148" rx="8" fill="var(--surface-subtle)" stroke="var(--color-ink-800)" stroke-width="1.2" />
+    <text x="512" y="48" font-size="11" font-family="var(--font-mono)" fill="var(--color-accent)">KERNEL MODE · 内核态</text>
+    <text x="512" y="76" font-size="13.5" font-weight="600" fill="var(--text-strong)">Handler k（OS 处理）</text>
+    <text x="512" y="100" font-size="12" fill="var(--text-body)">· Trap / Interrupt → 返 I_next</text>
+    <text x="512" y="122" font-size="12" fill="var(--text-body)">· Fault（可修复）→ 重试 I_current</text>
+    <text x="512" y="144" font-size="12" fill="var(--text-body)">· Abort / 不可修复 → 终止进程</text>
+    <line x1="192" y1="82" x2="244" y2="82" stroke="var(--color-accent)" stroke-width="1.6" marker-end="url(#ecf-arr)" />
+    <text x="218" y="74" text-anchor="middle" font-size="11" fill="var(--text-body)">异常</text>
+    <line x1="442" y1="98" x2="494" y2="98" stroke="var(--color-accent)" stroke-width="1.6" marker-end="url(#ecf-arr)" />
+    <text x="468" y="90" text-anchor="middle" font-size="11" fill="var(--text-body)">跳转</text>
+    <path d="M 600 172 L 600 208 L 104 208 L 104 176" fill="none" stroke="var(--text-body)" stroke-width="1.3" stroke-dasharray="5 4" marker-end="url(#ecf-arr-muted)" />
+    <text x="352" y="200" text-anchor="middle" font-size="12" fill="var(--text-strong)">返回用户态：由异常类型决定回到 I_current（重执行）或 I_next（继续）</text>
+    <text x="16" y="246" font-size="12" fill="var(--text-body)">关键点：异常是软硬协作——硬件负责保存现场与查表跳转，OS 内核提供 Handler 并在结束后恢复上下文。</text>
+  </svg>
+</figure>
+
 ## 四、异常的完整分类体系
 
 按**触发来源**分两大类：看麻烦是「自己惹的」（同步）还是「外面来的」（异步）。
@@ -310,6 +348,45 @@ pid_t Fork(void) {
 ---
 
 ## 十、第三批笔记答疑：fork / execve / 回收（16 张）
+
+<figure class="my-6">
+  <svg viewBox="0 0 720 280" width="100%" role="img" aria-label="进程生命线与僵尸孤儿回收机制图" style="display:block;box-sizing:border-box;max-width:100%;height:auto;border:1px solid var(--color-ink-800);border-radius:var(--radius-card);background:var(--surface-card);padding:12px;">
+    <defs>
+      <marker id="proc-arr" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+        <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--color-accent)" />
+      </marker>
+    </defs>
+    <text x="16" y="42" font-size="12" font-weight="600" fill="var(--text-strong)">父进程 (Parent)</text>
+    <line x1="120" y1="38" x2="688" y2="38" stroke="var(--color-ink-700)" stroke-width="2" />
+    <rect x="132" y="22" width="110" height="32" rx="6" fill="var(--surface-subtle)" stroke="var(--color-accent)" stroke-width="1.5" />
+    <text x="187" y="42" text-anchor="middle" font-size="12.5" font-weight="600" fill="var(--text-strong)">fork() 一次调用</text>
+    <rect x="280" y="22" width="142" height="32" rx="6" fill="var(--surface-subtle)" stroke="var(--color-ink-800)" stroke-width="1.2" />
+    <text x="351" y="42" text-anchor="middle" font-size="12" fill="var(--text-body)">返回子 PID (&gt; 0)</text>
+    <rect x="486" y="22" width="186" height="32" rx="6" fill="var(--surface-subtle)" stroke="var(--color-accent)" stroke-width="1.5" />
+    <text x="579" y="42" text-anchor="middle" font-size="12" font-weight="600" fill="var(--text-strong)">waitpid() 回收内核残骸</text>
+    <path d="M 187 54 L 187 124 L 222 124" fill="none" stroke="var(--color-accent)" stroke-width="1.6" marker-end="url(#proc-arr)" />
+    <text x="16" y="128" font-size="12" font-weight="600" fill="var(--color-accent)">子进程 (Child)</text>
+    <text x="132" y="96" font-size="11" fill="var(--text-body)">COW 写时复制</text>
+    <rect x="226" y="108" width="108" height="32" rx="6" fill="var(--surface-subtle)" stroke="var(--color-ink-800)" stroke-width="1.2" />
+    <text x="280" y="128" text-anchor="middle" font-size="12" fill="var(--text-strong)">返回 0</text>
+    <line x1="334" y1="124" x2="362" y2="124" stroke="var(--color-accent)" stroke-width="1.5" marker-end="url(#proc-arr)" />
+    <rect x="366" y="108" width="136" height="32" rx="6" fill="var(--surface-subtle)" stroke="var(--color-ink-800)" stroke-width="1.2" />
+    <text x="434" y="128" text-anchor="middle" font-size="12" fill="var(--text-strong)">execve() 替换映像</text>
+    <line x1="502" y1="124" x2="530" y2="124" stroke="var(--color-accent)" stroke-width="1.5" marker-end="url(#proc-arr)" />
+    <rect x="534" y="108" width="138" height="32" rx="6" fill="var(--surface-subtle)" stroke="var(--color-ink-700)" stroke-width="1.3" />
+    <text x="603" y="128" text-anchor="middle" font-size="12" font-weight="600" fill="var(--text-strong)">exit() → 僵尸态 Z</text>
+    <line x1="579" y1="108" x2="579" y2="58" stroke="var(--color-accent)" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#proc-arr)" />
+    <text x="634" y="86" text-anchor="middle" font-size="11" fill="var(--text-body)">正常回收</text>
+    <rect x="16" y="176" width="332" height="84" rx="8" fill="var(--surface-subtle)" stroke="var(--color-ink-800)" stroke-width="1.2" />
+    <text x="30" y="200" font-size="12.5" font-weight="600" fill="var(--text-strong)">僵尸进程（Zombie）：子先死，父不管</text>
+    <text x="30" y="222" font-size="12" fill="var(--text-body)">子进程已终止，但父进程未调 wait/waitpid；</text>
+    <text x="30" y="242" font-size="12" fill="var(--text-body)">PCB 退出状态滞留内核进程表，占 PID 资源。</text>
+    <rect x="372" y="176" width="332" height="84" rx="8" fill="var(--surface-subtle)" stroke="var(--color-ink-800)" stroke-width="1.2" />
+    <text x="386" y="200" font-size="12.5" font-weight="600" fill="var(--text-strong)">孤儿进程（Orphan）：父先死，子还活</text>
+    <text x="386" y="222" font-size="12" fill="var(--text-body)">父进程先退出，内核将子进程过继给 init / PID 1</text>
+    <text x="386" y="242" font-size="12" fill="var(--text-body)">（或 subreaper），待其结束后由新父进程回收。</text>
+  </svg>
+</figure>
 
 ### 10.1 僵尸 vs 孤儿（镜像对照）
 

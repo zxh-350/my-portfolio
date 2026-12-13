@@ -1,5 +1,7 @@
 ﻿---
 import Layout from '../components/Layout.astro';
+import { site } from '../config';
+import CopyEmail from '../components/CopyEmail.astro';
 ---
 
 <Layout
@@ -55,10 +57,22 @@ import Layout from '../components/Layout.astro';
     <section class="spotlight p-6 border flex flex-col sm:flex-row sm:items-center justify-between gap-4" style="background: var(--surface-card); border-color: var(--color-ink-800); border-radius: var(--radius-card);">
       <div class="space-y-1">
         <div class="text-sm font-semibold" style="color: var(--text-strong);">联系</div>
-        <div class="text-xs font-mono opacity-70">zhangxiaohuan350@qq.com</div>
+        <CopyEmail
+    user={site.emailUser}
+    domain={site.emailDomain}
+    variant="link"
+    showAddress={true}
+    class="text-xs font-mono opacity-70"
+  />
       </div>
       <div class="flex gap-3 text-xs">
-        <a href="mailto:zhangxiaohuan350@qq.com" class="px-3.5 py-2 rounded-lg font-medium" style="background: var(--btn-primary-bg); color: var(--btn-primary-text);">发邮件</a>
+        <CopyEmail
+    user={site.emailUser}
+    domain={site.emailDomain}
+    label="复制邮箱"
+    variant="button"
+    class="!px-3.5 !py-2 !rounded-lg !font-medium"
+  />
         <a href="https://github.com/zxh-350" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-lg border" style="border-color: var(--color-ink-800); color: var(--text-strong);">GitHub ↗</a>
       </div>
     </section>

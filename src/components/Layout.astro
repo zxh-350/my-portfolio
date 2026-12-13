@@ -1,6 +1,7 @@
 ﻿---
 import '../styles/global.css';
 import CommandPalette from './CommandPalette.astro';
+import CopyEmail from './CopyEmail.astro';
 import { nav, site } from '../config';
 import { currentPath, withBase } from '../lib/paths';
 
@@ -158,7 +159,7 @@ const DEFAULT_THEME_COLOR = THEME_COLORS.linear;
       >
         <span>© {new Date().getFullYear()} {site.author} · Astro 静态站，无后端，不接第三方接口</span>
         <span class="flex items-center gap-4">
-          {site.email && <a class="hover:text-accent-soft transition-colors" href={`mailto:${site.email}`}>邮箱</a>}
+          <CopyEmail user={site.emailUser} domain={site.emailDomain} label="邮箱" variant="link" />
           <a class="hover:text-accent-soft transition-colors" href={site.github} target="_blank" rel="noreferrer">GitHub ↗</a>
         </span>
       </div>

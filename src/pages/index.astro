@@ -1,8 +1,10 @@
----
+﻿---
 import { getCollection } from 'astro:content';
 import Layout from '../components/Layout.astro';
 import FlagshipPreview from '../components/FlagshipPreview.astro';
 import OsProgressCard from '../components/OsProgressCard.astro';
+import CopyEmail from '../components/CopyEmail.astro';
+import { site } from '../config';
 // NOTE FOR AGENT: adjust this import path if your `withBase` helper lives in `../lib/url` or `../utils/base`
 import { withBase } from '../lib/paths';
 
@@ -434,14 +436,13 @@ const recentNotes = allNotes
         <p class="text-sm opacity-75">正在寻找 AI 应用或 Agent 开发实习，欢迎通过邮件或 GitHub 联系。</p>
       </div>
       <div class="flex flex-wrap items-center gap-3">
-        <button
-          type="button"
-          data-copy-email
-          class="px-4 py-2.5 rounded-xl text-sm font-mono font-semibold transition-opacity hover:opacity-90"
-          style="background: var(--btn-primary-bg); color: var(--btn-primary-text);"
-        >
-          zhangxiaohuan350@qq.com
-        </button>
+        <CopyEmail
+          user={site.emailUser}
+          domain={site.emailDomain}
+          variant="button"
+          showAddress={true}
+          class="!px-4 !py-2.5 !rounded-xl !text-sm !font-mono !font-semibold"
+        />
         <a
           href="https://github.com/zxh-350"
           target="_blank"
@@ -457,24 +458,6 @@ const recentNotes = allNotes
 
   <script is:inline>
     (() => {
-      const EMAIL = 'zhangxiaohuan350@qq.com';
-
-      // Copy email
-      document.querySelectorAll('[data-copy-email]').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const orig = btn.textContent;
-          const done = () => {
-            btn.textContent = '已复制邮箱';
-            setTimeout(() => { btn.textContent = orig; }, 1600);
-          };
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(EMAIL).then(done).catch(done);
-          } else {
-            done();
-          }
-        });
-      });
-
       // Category filter
       const setFilter = (cat) => {
         document.querySelectorAll('[data-filter]').forEach((b) => {
