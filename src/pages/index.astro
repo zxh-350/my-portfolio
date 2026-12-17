@@ -16,9 +16,10 @@ const recentNotes = allNotes
 
 <Layout
   title="zxh_fries · 作品与笔记"
-  description="计算机专业大二在读，整理本地化 AI 工作流、C++ 并发实验与算法复盘笔记。"
+  description="计算机专业大二在读，整理本地化 AI 工作流、CSP 约束求解、C++ 并发实验与算法复盘笔记。"
+  wide={true}
 >
-  <div class="max-w-5xl mx-auto px-5 sm:px-8 pt-12 pb-24 space-y-24">
+  <div class="max-w-5xl mx-auto pb-10 space-y-20">
 
     <!-- HERO -->
     <section class="space-y-9">
@@ -94,10 +95,10 @@ const recentNotes = allNotes
         </div>
 
         <div class="flex flex-wrap items-center gap-1.5 text-xs" role="tablist" aria-label="项目筛选">
-          <button type="button" data-filter="all" class="px-3 py-1.5 rounded-full border transition-colors" style="border-color: var(--color-ink-800);">全部 6</button>
-          <button type="button" data-filter="ai" class="px-3 py-1.5 rounded-full border transition-colors" style="border-color: var(--color-ink-800);">AI 工作流 2</button>
-          <button type="button" data-filter="cpp" class="px-3 py-1.5 rounded-full border transition-colors" style="border-color: var(--color-ink-800);">C++ 并发 2</button>
-          <button type="button" data-filter="viz" class="px-3 py-1.5 rounded-full border transition-colors" style="border-color: var(--color-ink-800);">统计与可视化 2</button>
+          <button type="button" data-filter="all" class="px-3 py-1.5 rounded-full border transition-colors cursor-pointer" style="border-color: var(--color-ink-800);">全部 7</button>
+          <button type="button" data-filter="ai" class="px-3 py-1.5 rounded-full border transition-colors cursor-pointer" style="border-color: var(--color-ink-800);">AI 工作流 2</button>
+          <button type="button" data-filter="cpp" class="px-3 py-1.5 rounded-full border transition-colors cursor-pointer" style="border-color: var(--color-ink-800);">C++ 并发 2</button>
+          <button type="button" data-filter="viz" class="px-3 py-1.5 rounded-full border transition-colors cursor-pointer" style="border-color: var(--color-ink-800);">约束与可视化 3</button>
         </div>
       </div>
 
@@ -186,7 +187,7 @@ const recentNotes = allNotes
                   手办电商素材匹配与上货流水线
                 </h3>
                 <p class="text-sm leading-relaxed" style="color: var(--text-body);">
-                  处理 300+ SKU 命名混乱的图片与拼装视频。通过规则初筛、关键帧视觉匹配与 FFmpeg 批处理粗剪生成上架清单，低置信度样本转人工抽检。
+                  源自 300+ SKU 真实电商场景的脱敏复现流水线。通过规则初筛、关键帧视觉匹配与 FFmpeg 单条容错粗剪导出上架清单，低置信度样本转人工抽检。
                 </p>
               </div>
 
@@ -230,8 +231,31 @@ const recentNotes = allNotes
         </article>
       </div>
 
-      <!-- Projects 03 - 06 -->
+      <!-- Projects 03 - 07 -->
       <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <a
+          data-project-card
+          data-cat="viz"
+          href={withBase('/projects/csp-shift-scheduler')}
+          class="spotlight p-6 border flex flex-col justify-between gap-5 transition-transform hover:-translate-y-0.5 group"
+          style="background: var(--surface-card); border-color: var(--color-ink-800); border-radius: var(--radius-card);"
+        >
+          <div class="space-y-3">
+            <div class="flex items-center justify-between text-xs font-mono">
+              <span style="color: var(--color-accent);">03 · 可演示</span>
+              <span class="opacity-65">2026-10</span>
+            </div>
+            <h3 class="text-base font-bold group-hover:underline" style="color: var(--text-strong);">多岗位排班约束求解与回归校验</h3>
+            <p class="text-xs leading-relaxed" style="color: var(--text-body);">
+              面向 77 人、3 类岗位、17 周轮值场景的脱敏 CSP 排班工具。将 13 条业务规则形式化为硬约束与公平性评分，配独立回归脚本核验零冲突。
+            </p>
+          </div>
+          <div class="pt-3 border-t flex items-center justify-between text-[11px] font-mono" style="border-color: var(--color-ink-800);">
+            <span class="opacity-70">13 条约束 · 2–3h → 分钟级 · 18 版迭代</span>
+            <span style="color: var(--color-accent);">CSP 沙盒 →</span>
+          </div>
+        </a>
+
         <a
           data-project-card
           data-cat="cpp"
@@ -241,7 +265,7 @@ const recentNotes = allNotes
         >
           <div class="space-y-3">
             <div class="flex items-center justify-between text-xs font-mono">
-              <span style="color: var(--color-accent);">03 · 实验记录</span>
+              <span style="color: var(--color-accent);">04 · 实验记录</span>
               <span class="opacity-65">2026-11</span>
             </div>
             <h3 class="text-base font-bold group-hover:underline" style="color: var(--text-strong);">并发实验：从崩溃到 97% CPU</h3>
@@ -269,7 +293,7 @@ const recentNotes = allNotes
         >
           <div class="space-y-3">
             <div class="flex items-center justify-between text-xs font-mono">
-              <span style="color: var(--color-accent);">04 · 可复现</span>
+              <span style="color: var(--color-accent);">05 · 可复现</span>
               <span class="opacity-65">2026-11</span>
             </div>
             <h3 class="text-base font-bold group-hover:underline" style="color: var(--text-strong);">C++17 线程池与阻塞队列</h3>
@@ -292,7 +316,7 @@ const recentNotes = allNotes
         >
           <div class="space-y-3">
             <div class="flex items-center justify-between text-xs font-mono">
-              <span style="color: var(--color-accent);">05 · 可演示</span>
+              <span style="color: var(--color-accent);">06 · 可演示</span>
               <span class="opacity-65">2026-07</span>
             </div>
             <h3 class="text-base font-bold group-hover:underline" style="color: var(--text-strong);">销量回归与预测区间</h3>
@@ -320,7 +344,7 @@ const recentNotes = allNotes
         >
           <div class="space-y-3">
             <div class="flex items-center justify-between text-xs font-mono">
-              <span style="color: var(--color-accent);">06 · 可演示</span>
+              <span style="color: var(--color-accent);">07 · 可演示</span>
               <span class="opacity-65">2026-02</span>
             </div>
             <h3 class="text-base font-bold group-hover:underline" style="color: var(--text-strong);">AlgoLens</h3>
@@ -411,7 +435,7 @@ const recentNotes = allNotes
         <div class="spotlight p-5 border space-y-2" style="background: var(--surface-card); border-color: var(--color-ink-800); border-radius: var(--radius-card);">
           <h3 class="text-sm font-semibold" style="color: var(--text-strong);">算法</h3>
           <p class="text-xs leading-relaxed">
-            图论（拓扑排序、最短路）、搜索与剪枝、动态规划、对拍与反例构造。
+            图论（拓扑排序、最短路、虚拟节点优化）、CSP 约束满足、搜索与剪枝、动态规划、对拍与反例构造。
           </p>
         </div>
         <div class="spotlight p-5 border space-y-2" style="background: var(--surface-card); border-color: var(--color-ink-800); border-radius: var(--radius-card);">

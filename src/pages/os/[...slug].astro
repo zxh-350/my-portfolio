@@ -41,11 +41,11 @@ const getSlug = (item: any) => item.slug ?? item.id.replace(/\.mdx?$/, '');
 const currentSlug = getSlug(entry);
 ---
 
-<Layout title={`${entry.data.title} · zxh_fries`} description={entry.data.summary}>
+<Layout title={`${entry.data.title} · zxh_fries`} description={entry.data.summary} wide={true}>
   <!-- Top 2px Reading Progress Bar -->
   <div id="osProgressBar" aria-hidden="true"></div>
 
-  <div class="max-w-6xl mx-auto px-5 sm:px-8 py-10">
+  <div class="max-w-6xl mx-auto">
     <!-- Top Reader Utility Bar -->
     <div class="flex flex-wrap items-center justify-between gap-3 mb-8 pb-4 border-b text-xs" style="border-color: var(--color-ink-800);">
       <a href={withBase('/os')} class="font-mono opacity-75 hover:opacity-100 hover:underline">

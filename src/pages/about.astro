@@ -1,19 +1,20 @@
 ﻿---
 import Layout from '../components/Layout.astro';
 import { site } from '../config';
+import { capabilities, timeline } from '../data/profile';
 import CopyEmail from '../components/CopyEmail.astro';
 ---
 
 <Layout
-  title="关于 · zxh_fries"
-  description="计算机科学与技术专业大二在读，关注本地化 AI 工作流、C++ 并发组件与算法复盘。"
+  title="关于"
+  description="计算机科学与技术专业大二在读，关注本地化 AI 工作流、CSP 约束求解、C++ 并发组件与算法复盘。"
 >
-  <div class="max-w-3xl mx-auto px-5 sm:px-8 py-14 space-y-14">
+  <div class="max-w-3xl mx-auto space-y-12">
     <section class="space-y-4">
       <div class="text-[11px] font-mono uppercase tracking-widest opacity-60">About</div>
       <h1 class="text-3xl font-bold tracking-tight" style="color: var(--text-strong);">关于</h1>
       <p class="text-base leading-relaxed" style="color: var(--text-body);">
-        计算机科学与技术专业大二在读。平时主要做本地化 AI 应用工作流和 C++ 并发组件相关的小项目，也会顺手把做题时踩过的坑整理成笔记。
+        计算机科学与技术专业大二在读。平时主要做本地化 AI 应用工作流、约束求解工具和 C++ 并发组件相关的小项目，也会顺手把做题与读 CSAPP 时踩过的坑整理成笔记。
       </p>
     </section>
 
@@ -35,44 +36,67 @@ import CopyEmail from '../components/CopyEmail.astro';
     <section class="space-y-4">
       <h2 class="text-xl font-bold" style="color: var(--text-strong);">技能</h2>
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div class="spotlight p-5 border space-y-1.5" style="background: var(--surface-card); border-color: var(--color-ink-800); border-radius: var(--radius-card);">
-          <h3 class="text-sm font-semibold" style="color: var(--text-strong);">AI 应用</h3>
-          <p class="text-xs leading-relaxed">本地大模型（Ollama / DeepSeek）、Structured Output（Pydantic / JSON Schema）、OCR 文本提取、视觉特征/多模态匹配与规则校验、Human-in-the-Loop 复核、离线评测。</p>
-        </div>
-        <div class="spotlight p-5 border space-y-1.5" style="background: var(--surface-card); border-color: var(--color-ink-800); border-radius: var(--radius-card);">
-          <h3 class="text-sm font-semibold" style="color: var(--text-strong);">语言</h3>
-          <p class="text-xs leading-relaxed">Python（FastAPI、FFmpeg 自动化脚本）、TypeScript、React、C++17（STL、并发、CMake）。</p>
-        </div>
-        <div class="spotlight p-5 border space-y-1.5" style="background: var(--surface-card); border-color: var(--color-ink-800); border-radius: var(--radius-card);">
-          <h3 class="text-sm font-semibold" style="color: var(--text-strong);">算法</h3>
-          <p class="text-xs leading-relaxed">图论（拓扑排序、最短路）、搜索与剪枝、动态规划、对拍与反例构造。</p>
-        </div>
-        <div class="spotlight p-5 border space-y-1.5" style="background: var(--surface-card); border-color: var(--color-ink-800); border-radius: var(--radius-card);">
-          <h3 class="text-sm font-semibold" style="color: var(--text-strong);">工程</h3>
-          <p class="text-xs leading-relaxed">单元测试、ThreadSanitizer、Git、GitHub Actions、Astro、Tailwind。</p>
-        </div>
+        {
+          capabilities.map((cap) => (
+            <div
+              class="spotlight p-5 border space-y-1.5"
+              style="background: var(--surface-card); border-color: var(--color-ink-800); border-radius: var(--radius-card);"
+            >
+              <h3 class="text-sm font-semibold" style="color: var(--text-strong);">{cap.group}</h3>
+              <p class="text-xs leading-relaxed">{cap.items.join('、')}。</p>
+            </div>
+          ))
+        }
       </div>
+    </section>
+
+    <section class="space-y-4">
+      <h2 class="text-xl font-bold" style="color: var(--text-strong);">时间线</h2>
+      <ol
+        class="spotlight border divide-y text-sm"
+        style="background: var(--surface-card); border-color: var(--color-ink-800); border-radius: var(--radius-card);"
+      >
+        {
+          timeline.map((item) => (
+            <li class="flex flex-col sm:flex-row sm:items-baseline gap-1.5 sm:gap-5 px-5 py-3.5" style="border-color: var(--color-ink-800);">
+              <span class="font-mono text-xs opacity-60 shrink-0 w-20">{item.period}</span>
+              <p class="text-xs sm:text-sm leading-relaxed" style="color: var(--text-body);">{item.text}</p>
+            </li>
+          ))
+        }
+      </ol>
+    </section>
+
+    <section
+      class="spotlight p-5 border space-y-2"
+      style="background: var(--surface-subtle); border-color: var(--color-ink-800); border-radius: var(--radius-card);"
+    >
+      <div class="text-xs font-mono uppercase tracking-wider opacity-65">Privacy & Reproducibility</div>
+      <h2 class="text-sm font-semibold" style="color: var(--text-strong);">隐私脱敏与可复现约定</h2>
+      <p class="text-xs leading-relaxed" style="color: var(--text-body);">
+        本站为公开技术作品集，已对个人真实姓名、就读院校以及过往实习/项目关联的企业与组织信息做统一脱敏处理。站内涉及文档归档、电商多模态处理及排班求解的项目均采用脚本生成的合成样本构建离线评测基准（Offline Eval），既严格隔离真实业务数据，也保证所有工程链路、单元测试与指标均可独立克隆复现。
+      </p>
     </section>
 
     <section class="spotlight p-6 border flex flex-col sm:flex-row sm:items-center justify-between gap-4" style="background: var(--surface-card); border-color: var(--color-ink-800); border-radius: var(--radius-card);">
       <div class="space-y-1">
         <div class="text-sm font-semibold" style="color: var(--text-strong);">联系</div>
         <CopyEmail
-    user={site.emailUser}
-    domain={site.emailDomain}
-    variant="link"
-    showAddress={true}
-    class="text-xs font-mono opacity-70"
-  />
+          user={site.emailUser}
+          domain={site.emailDomain}
+          variant="link"
+          showAddress={true}
+          class="text-xs font-mono opacity-70"
+        />
       </div>
       <div class="flex gap-3 text-xs">
         <CopyEmail
-    user={site.emailUser}
-    domain={site.emailDomain}
-    label="复制邮箱"
-    variant="button"
-    class="!px-3.5 !py-2 !rounded-lg !font-medium"
-  />
+          user={site.emailUser}
+          domain={site.emailDomain}
+          label="复制邮箱"
+          variant="button"
+          class="!px-3.5 !py-2 !rounded-lg !font-medium"
+        />
         <a href="https://github.com/zxh-350" target="_blank" rel="noopener noreferrer" class="px-3.5 py-2 rounded-lg border" style="border-color: var(--color-ink-800); color: var(--text-strong);">GitHub ↗</a>
       </div>
     </section>

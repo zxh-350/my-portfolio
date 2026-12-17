@@ -5,18 +5,48 @@
  * - Thin/subtle TOC scrollbar, collapsible Zen mode, Review Mode blur-to-reveal
  * ========================================================================== */
 
-/* 1. Fix light-mode (`swiss` 纸白) contrast for hardcoded light text in navbar/footer */
-:root[data-theme="swiss"] header .text-slate-100,
-:root[data-theme="swiss"] header .text-slate-200,
-:root[data-theme="swiss"] header .text-white,
-:root[data-theme="swiss"] footer .text-slate-100,
-:root[data-theme="swiss"] footer .text-slate-200 {
+/* 1. Fix light-mode (`swiss` 纸白) contrast site-wide for hardcoded dark-mode Tailwind classes */
+:root[data-theme="swiss"] .text-slate-50,
+:root[data-theme="swiss"] .text-slate-100,
+:root[data-theme="swiss"] .text-slate-200,
+:root[data-theme="swiss"] .text-white {
   color: var(--text-strong) !important;
 }
-:root[data-theme="swiss"] header .text-slate-300,
-:root[data-theme="swiss"] header .text-slate-400,
-:root[data-theme="swiss"] footer .text-slate-400 {
+:root[data-theme="swiss"] .text-slate-300,
+:root[data-theme="swiss"] .text-slate-400 {
   color: var(--text-body) !important;
+}
+:root[data-theme="swiss"] .text-slate-500,
+:root[data-theme="swiss"] .text-slate-600 {
+  color: #64748b !important;
+}
+:root[data-theme="swiss"] .text-accent-soft {
+  color: var(--color-accent) !important;
+}
+:root[data-theme="swiss"] .text-emerald-200,
+:root[data-theme="swiss"] .text-emerald-300,
+:root[data-theme="swiss"] .text-emerald-400 {
+  color: #047857 !important;
+}
+:root[data-theme="swiss"] .text-amber-100\/80,
+:root[data-theme="swiss"] .text-amber-200,
+:root[data-theme="swiss"] .text-amber-200\/70,
+:root[data-theme="swiss"] .text-amber-300,
+:root[data-theme="swiss"] .text-amber-400 {
+  color: #b45309 !important;
+}
+:root[data-theme="swiss"] .text-red-200,
+:root[data-theme="swiss"] .text-red-300,
+:root[data-theme="swiss"] .text-red-400 {
+  color: #be123c !important;
+}
+:root[data-theme="swiss"] .text-sky-200,
+:root[data-theme="swiss"] .text-sky-300 {
+  color: #0369a1 !important;
+}
+:root[data-theme="swiss"] .text-violet-200,
+:root[data-theme="swiss"] .text-violet-300 {
+  color: #6d28d9 !important;
 }
 
 /* 2. Top 2px reading progress bar */

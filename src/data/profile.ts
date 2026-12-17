@@ -60,11 +60,22 @@ export const works: Work[] = [
     period: '2026-11',
     date: '2026-12-12',
     summary:
-      '针对 300+ SKU 命名混乱的图片与拼装视频素材，采用「规则初筛 + 关键帧视觉特征/多模态二次匹配 + FFmpeg 批处理粗剪 + 置信度人工抽检」，自动导出标准化上架清单并保留社媒人工发布风控边界。',
+      '源自 300+ SKU 真实电商场景的脱敏复现流水线。针对命名混乱的图片与拼装视频，采用「规则初筛 + 关键帧视觉特征/多模态二次匹配 + FFmpeg 单条容错粗剪 + 置信度人工抽检」，自动导出标准化上架清单并保留社媒人工发布风控边界。',
     evidence: '两阶段匹配 · 6/6 合成基准 Top-1 准确 · 6/6 FFmpeg 粗剪通过 · 2 项单测通过',
-    tags: ['AI Coding', 'Python', 'FFmpeg', 'FastAPI'],
+    tags: ['多模态流水线', 'Python', 'FFmpeg', 'FastAPI'],
     status: '可演示',
     repoUrl: 'https://github.com/zxh-350/sku-media-pipeline',
+  },
+  {
+    title: '多岗位排班约束求解与回归校验',
+    href: '/projects/csp-shift-scheduler',
+    period: '2026-10',
+    date: '2026-11-28',
+    summary:
+      '面向 77 人、3 类岗位、17 周轮值场景的脱敏排班工具。将 13 条散落规则形式化为 CSP 硬约束与公平性评分，结合 MRV 回溯剪枝与独立回归校验脚本实现分钟级零冲突重排。',
+    evidence: '77 人 × 17 周 · 13 条约束 · 单周耗时 2–3h → 分钟级 · 累计迭代 18 版',
+    tags: ['Python', 'CSP 约束求解', '回溯剪枝', '回归校验'],
+    status: '可演示',
   },
   {
     title: '并发实验：从崩溃到 97% CPU',
@@ -129,7 +140,7 @@ export const capabilities = [
   },
   {
     group: '算法',
-    items: ['图论：拓扑排序、最短路', '搜索与剪枝', '动态规划', '对拍与反例构造'],
+    items: ['图论：拓扑排序、最短路、虚拟节点优化', 'CSP 约束满足、搜索与剪枝', '动态规划', '对拍与反例构造'],
   },
   {
     group: '工程',

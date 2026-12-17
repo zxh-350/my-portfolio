@@ -125,13 +125,30 @@ const figures = [
     </p>
   </section>
 
-  <section class="mt-10">
-    <h2 class="text-base font-semibold text-slate-100">回到背景</h2>
-    <p class="mt-2 text-sm leading-relaxed text-slate-400">
-      数据怎么来的、三个发现（价格效应大半是商品间差异、漏了向下趋势、品类不用分开建模）
-      和区间覆盖率检验，都写在
-      <a class="text-accent-soft underline underline-offset-2" href={withBase('/projects')}>作品</a>
-      的那篇《销量回归与预测区间》记录里；这篇记录的项目链接就指向当前这个演示页。
+  <section class="mt-10 space-y-3">
+    <h2 class="text-base font-semibold text-slate-100">面板回归诊断的三个关键发现</h2>
+    <p class="mt-1 text-sm leading-relaxed text-slate-400">
+      只汇报 R² = 0.7532 很容易掩盖面板结构里的混杂与遗漏变量。补充固定效应与残差趋势诊断后，可以得到三条可核对的结论：
     </p>
+    <div class="grid gap-3 sm:grid-cols-3">
+      <div class="rounded-lg border border-ink-800 bg-ink-900/40 p-3.5">
+        <p class="text-xs font-medium text-slate-200">1. 单价效应混杂了商品间差异</p>
+        <p class="mt-1.5 text-xs leading-relaxed text-slate-400">
+          加入 40 个商品固定效应后，单价系数由 −0.8895（t = −35.7）降至 −0.3647（不显著），而折扣（339.9）、营销（0.0581）与促销（42.3）几乎不变，说明主模型价格项吸收了“高价品本就走量慢”的截面差异。
+        </p>
+      </div>
+      <div class="rounded-lg border border-ink-800 bg-ink-900/40 p-3.5">
+        <p class="text-xs font-medium text-slate-200">2. 残差与周次存在向下趋势</p>
+        <p class="mt-1.5 text-xs leading-relaxed text-slate-400">
+          残差对周次相关系数 r = −0.226（前 13 周均值 +10.6，后 13 周 −10.6）。补入周次趋势项（−1.133/周，p = 1.8e-13）后 R² 升至 0.7658，同时解释了留出检验中未纠偏 CI 覆盖率偏低的根因。
+        </p>
+      </div>
+      <div class="rounded-lg border border-ink-800 bg-ink-900/40 p-3.5">
+        <p class="text-xs font-medium text-slate-200">3. 品类间无显著截距异质性</p>
+        <p class="mt-1.5 text-xs leading-relaxed text-slate-400">
+          引入服饰、数码、美妆、家居、食品品类虚拟变量做异质性检验，p 值均在 0.24 ~ 0.91 之间；搭配 BP 异方差检验（p = 0.038）改报 HC1 与商品聚类稳健标准误后，核心显著性结论全部稳健。
+        </p>
+      </div>
+    </div>
   </section>
 </Layout>

@@ -1,0 +1,174 @@
+---
+import Layout from '../../components/Layout.astro';
+import CspScheduleDemo from '../../components/CspScheduleDemo.tsx';
+import { withBase } from '../../lib/paths';
+
+const stages = [
+  {
+    step: '01',
+    name: '散落业务规则形式化建模（硬约束 vs 软目标）',
+    detail: '将 13 条口头与表格规则拆解为两层：硬约束（专岗资质、固定避让时段、同日不兼岗、相邻周期同岗互斥）一票否决；软目标（人均频次方差最小、通才留作机动）进入评分函数。',
+  },
+  {
+    step: '02',
+    name: 'MRV 启发式变量排序与回溯可行性剪枝',
+    detail: '搜索时优先挑选当前合法候选人数最少的排班槽位（Minimum Remaining Values），一旦某槽位候选归零立即剪枝回溯，避免无效深层展开。',
+  },
+  {
+    step: '03',
+    name: '多目标均衡引导与一键增量重排',
+    detail: '对同一槽位的合法候选按当前累计班次升序尝试，自然压低班次极差；临时请假或规则变更时修改约束配置即可分钟级重新生成方案。',
+  },
+  {
+    step: '04',
+    name: '解耦的独立回归校验脚本（Regression Audit）',
+    detail: '校验器不复用求解器内部状态，直接读取最终排班表逐条核对 13 项规则冲突数与个人班次分布报表，防止改规则迭代时引入静默回归 Bug。',
+  },
+];
+
+const decisions = [
+  {
+    label: '确定性约束求解，而非大模型直出排班表',
+    body: '多维排班本质是组合约束满足问题（CSP）。大模型直接生成表格极易漏掉跨周互斥或算错个人累计次数；必须由确定性回溯搜索与剪枝保证 100% 零硬约束违背。',
+  },
+  {
+    label: '求解器与校验器代码彻底解耦',
+    body: '累计迭代 18 版的过程中，规则频繁增删。独立编写只读产出表的回归校验脚本，相当于给求解器套上自动化测试护栏（Harness），任何破坏既有约束的改动都会立即报警。',
+  },
+  {
+    label: '区分硬约束（UNSAT 暴露）与软公平性',
+    body: '过去人工排班常把“尽量少连轴”与“绝对不能撞课/不可用时段”混成一团。显式分离硬软约束后，无解时能直接定位哪条硬约束卡死容量，有解时自动收敛到均衡解。',
+  },
+  {
+    label: 'MRV 启发式替代固定顺序枚举',
+    body: '若按周一到周日顺序盲搜，专岗稀缺槽位排在后面会导致海量无效回溯；先填候选最窄的槽位可将搜索节点压缩数个量级。',
+  },
+];
+
+const evalRows = [
+  { metric: '真实落地排班规模', result: '77 人 · 3 类岗位 · 17 周', note: '覆盖 13 条业务规则，累计完成 299 人次实际轮值排班' },
+  { metric: '单周排班与调表耗时', result: '2–3 小时 → 分钟级', note: '临时冲突或规则调整后可一键重排并同步输出统计报表' },
+  { metric: '回归脚本冲突核验', result: '硬约束冲突 0 项 · 18 版迭代', note: '独立校验脚本逐版核对资质、互斥、时段避让与班次公平度' },
+];
+
+const limits = [
+  '脱敏说明：本页及下方交互沙盒均采用合成成员代号（M-01 ~ M-08）与通用轮值岗位演示核心求解机制，不含任何真实人员姓名、组织或单位信息。',
+  '求解核心采用手写 Python / TypeScript 回溯搜索 + MRV 启发式剪枝，适合百人级、数十周规模的排班；若扩展至数千人跨班次超大规模排程，应迁移至 OR-Tools CP-SAT 或整数规划求解器。',
+  '当前软目标采用启发式贪心排序寻找低方差可行解，并非全局严格数学最优（Global Optimum）证明。',
+  '当多条硬约束叠加导致无解（UNSAT）时，目前仅输出容量与候选枯竭提示，尚未实现最小不可满足子集（MUS）自动松弛建议。',
+];
+---
+
+<Layout
+  title="多岗位排班约束求解与回归校验"
+  description="面向 77 人、3 类岗位、17 周轮值场景的 CSP 约束满足求解工具：MRV 回溯剪枝、多目标公平性引导与独立回归冲突核验。"
+>
+  <nav class="text-xs text-slate-500">
+    <a class="hover:text-slate-300" href={withBase('/projects')}>← 作品</a>
+  </nav>
+
+  <header class="mt-4">
+    <h1 class="text-xl font-semibold text-slate-100 sm:text-2xl">
+      多岗位排班约束求解与回归校验
+    </h1>
+    <div class="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+      <time datetime="2026-10">2026-10</time>
+      <span class="rounded bg-ink-800 px-2 py-0.5 text-slate-400">约束求解 · CSP</span>
+      <span class="rounded border border-ink-800 px-1.5 py-0.5">可演示</span>
+      <span>#Python</span><span>#CSP回溯剪枝</span><span>#MRV启发式</span><span>#自动化回归校验</span>
+    </div>
+    <p class="mt-3 text-sm leading-relaxed text-slate-400">
+      针对 77 人、3 类轮值岗位、17 周排班周期中 13 条规则散落且人工调整反复漏检冲突的问题，将时段避让、相邻周期互斥与专岗资质转化为
+      <b class="text-slate-300">CSP（约束满足问题）硬约束与公平性评分目标</b>，配套独立回归校验脚本完成 18 版迭代与 299 人次零冲突排班。
+    </p>
+    <div class="mt-4 flex flex-wrap items-center gap-3">
+      <a
+        href="#sandbox"
+        class="inline-flex items-center gap-2 rounded-lg border border-accent/50 bg-accent/10 px-4 py-2 text-sm text-accent-soft transition-colors hover:bg-accent/20"
+      >
+        ▶ 体验浏览器内 CSP 实时求解沙盒
+      </a>
+    </div>
+    <p class="mt-4 rounded-lg border border-ink-800 bg-ink-900/60 p-3 text-xs leading-relaxed text-slate-400">
+      <span class="text-slate-300">脱敏与运行说明：</span>
+      为保护个人与组织隐私，本页面已对原业务背景与人员名单做完全脱敏处理（使用合成代号 M-01 ~ M-08 与通用岗位）。下方沙盒在浏览器本地真实执行 MRV 回溯剪枝求解与独立回归审计。
+    </p>
+  </header>
+
+  <section class="mt-8">
+    <h2 class="text-base font-semibold text-slate-100">四阶段求解与验收链路</h2>
+    <p class="mt-2 text-sm leading-relaxed text-slate-400">
+      把散乱的自然语言排班要求拆为「形式化约束 → 启发式剪枝搜索 → 公平性引导 → 独立脚本回归验收」四个确定性环节：
+    </p>
+    <ol class="mt-4 space-y-2.5">
+      {
+        stages.map((s) => (
+          <li class="flex gap-3 rounded-lg border border-ink-800 bg-ink-900/40 p-3">
+            <span class="font-mono text-xs text-accent-soft">{s.step}</span>
+            <div>
+              <p class="text-sm font-medium text-slate-200">{s.name}</p>
+              <p class="mt-1 text-xs leading-relaxed text-slate-400">{s.detail}</p>
+            </div>
+          </li>
+        ))
+      }
+    </ol>
+  </section>
+
+  <section class="mt-8">
+    <h2 class="text-base font-semibold text-slate-100">四个关键工程取舍</h2>
+    <div class="mt-3 grid gap-3 sm:grid-cols-2">
+      {
+        decisions.map((d) => (
+          <div class="rounded-lg border border-ink-800 bg-ink-900/40 p-3.5">
+            <p class="text-xs font-medium text-slate-300">{d.label}</p>
+            <p class="mt-1.5 text-sm leading-relaxed text-slate-400">{d.body}</p>
+          </div>
+        ))
+      }
+    </div>
+  </section>
+
+  <section id="sandbox" class="mt-10 scroll-mt-20">
+    <h2 class="text-base font-semibold text-slate-100">在线交互式 CSP 求解沙盒</h2>
+    <p class="mt-2 text-sm leading-relaxed text-slate-400">
+      可自由开关四类硬约束、拖动单人周排班上限，或点击「注入临时请假冲突重排」观察求解器搜索节点数、剪枝次数与独立回归校验结果；将上限调至 1 班可观察 UNSAT 无解拦截。
+    </p>
+    <div class="mt-4">
+      <CspScheduleDemo client:load />
+    </div>
+  </section>
+
+  <section class="mt-10">
+    <h2 class="text-base font-semibold text-slate-100">落地成效与回归指标</h2>
+    <div class="mt-3 overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="border-b border-ink-800 text-left text-xs text-slate-500">
+            <th class="py-2 pr-4 font-normal">核验维度</th>
+            <th class="py-2 pr-4 font-normal">结果</th>
+            <th class="py-2 font-normal">说明</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-ink-800/60">
+          {
+            evalRows.map((r) => (
+              <tr>
+                <td class="py-2.5 pr-4 text-slate-300">{r.metric}</td>
+                <td class="py-2.5 pr-4 font-mono text-xs text-emerald-300">{r.result}</td>
+                <td class="py-2.5 text-xs text-slate-400">{r.note}</td>
+              </tr>
+            ))
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="mt-10 rounded-xl border border-amber-500/30 bg-amber-500/5 p-4">
+    <h2 class="text-base font-semibold text-amber-200">已知局限与扩展边界</h2>
+    <ul class="mt-3 space-y-2 text-sm leading-relaxed text-amber-100/80">
+      {limits.map((item) => <li>• {item}</li>)}
+    </ul>
+  </section>
+</Layout>
